@@ -24,7 +24,7 @@ export const GUIDE = [
     title: 'Find your way around',
     shots: [{ name: 'menu', alt: 'The menu opened from the round button' }],
     steps: [
-      'On a phone, tap the round dark button in the bottom-right corner: it opens into the menu. At the top is the button to add something to the page you are on (**New goal** or **New event**), then **Overview**, **Calendar**, **Goals** and **Events**, the goal categories, and **Guide**, **Settings** and **Log out**. Tap **×**, or anywhere outside it, to close it.',
+      'On a phone, tap the round dark button in the bottom-right corner: it opens into the menu. At the top is the button to add something to the page you are on (**New goal** or **New event**), then **Overview**, **Calendar**, **Goals**, **Events**, **Music** and **Spotify**, the goal categories, and **Guide**, **Settings** and **Log out**. Tap **×**, or anywhere outside it, to close it.',
       'On a computer, the same pages sit in the bar at the top, and each page has its own **New goal** / **New event** button next to its title. Tap your initial in the top-right corner for **Settings**.',
       'Tap the **mērķis** logo to go back to the Overview. When you scroll down, the page name moves into the bar at the top.',
       'The sun / moon button in the top-right corner switches between light and dark mode.',

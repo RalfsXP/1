@@ -4,13 +4,15 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowRightStartOnRectangleIcon, PlusIcon } from '@heroicons/vue/24/outline'
 import AppVersion from '@/components/AppVersion.vue'
 import { addAction } from '@/lib/addAction'
-import { GOAL_TABS, NAV_FOOT, NAV_MAIN, isActive, signOut } from '@/lib/nav'
+import { GOAL_TABS, NAV_FOOT, NAV_PHONE, isActive, signOut } from '@/lib/nav'
 
 /*
  * Phone navigation (v1.8): one round ink button in the bottom-right corner. Tapping it morphs the button
  * itself into the menu — the circle grows into a white card (clip-path), the bars turn into a cross, and
  * the contents rise in one after another. The page's add action ("New goal" / "New event") is the first
  * thing in it. Closes on the cross, the backdrop, Esc, a choice or any page change.
+ * v2.0: six page tiles in a 3×2 grid (icon on top, name under) — the four app pages + Music and Spotify. Also
+ * shown on /music and /spotify (their own pages outside the shell) when signed in.
  */
 const route = useRoute()
 const router = useRouter()
@@ -56,7 +58,7 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
           </button>
 
           <ul class="pm-tiles">
-            <li v-for="(link, i) in NAV_MAIN" :key="link.label" class="pm-item" :style="{ '--i': i + 1, '--tint': `var(--${link.tint})` }">
+            <li v-for="(link, i) in NAV_PHONE" :key="link.label" class="pm-item" :style="{ '--i': 1 + Math.floor(i / 3), '--tint': `var(--${link.tint})` }">
               <RouterLink :to="link.to" class="pm-tile" :class="{ active: isActive(link, route) }">
                 <span class="pm-icon"><component :is="link.icon" aria-hidden="true" /></span>
                 <span>{{ $t(link.label) }}</span>
@@ -64,7 +66,7 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
             </li>
           </ul>
 
-          <div class="pm-item pm-goals" style="--i: 5">
+          <div class="pm-item pm-goals" style="--i: 3">
             <RouterLink
               v-for="tab in GOAL_TABS"
               :key="tab.period"
@@ -77,7 +79,7 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
             </RouterLink>
           </div>
 
-          <div class="pm-item pm-foot" style="--i: 6">
+          <div class="pm-item pm-foot" style="--i: 4">
             <RouterLink v-for="link in NAV_FOOT" :key="link.label" :to="link.to" class="pm-link" :class="{ active: isActive(link, route) }">
               <component :is="link.icon" aria-hidden="true" />{{ $t(link.label) }}
             </RouterLink>
@@ -281,8 +283,8 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
 
 .pm-tiles {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -291,22 +293,30 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
 .pm-tile {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 14px;
-  border-radius: 24px;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 6px 12px;
+  border-radius: 22px;
   background: color-mix(in srgb, var(--tint) var(--wash), var(--surface));
   color: var(--fg);
   font-family: var(--font-display);
-  font-size: 1.12rem;
+  font-size: 0.95rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+  text-align: center;
   text-decoration: none;
   transition: transform 0.3s var(--spring), background-color 0.2s;
 }
 
 .pm-tile:active {
   transform: scale(0.94);
+}
+
+.pm-tile > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pm-tile.active {
