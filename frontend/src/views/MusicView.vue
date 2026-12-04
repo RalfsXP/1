@@ -11,13 +11,19 @@ import {
 import AppLogo from '@/components/AppLogo.vue'
 import BottomSheet from '@/components/BottomSheet.vue'
 import Expand from '@/components/Expand.vue'
+import MusicIntro from '@/components/MusicIntro.vue'
+import PhoneMenu from '@/components/PhoneMenu.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import api from '@/lib/api'
+import { user } from '@/lib/auth'
 import { vSlidePill } from '@/lib/directives'
 import { t } from '@/lib/i18n'
+import { usePhoneMenu } from '@/lib/nav'
 
-// Music prototype (/music, public, not in any menu): a lyric snippet → matching songs with 30 s previews.
+// Music (/music, public; in the phone menu when signed in — v2.0): a lyric snippet → matching songs with 30 s previews.
 // The backend (GET /api/music/search) asks Genius, then Deezer / iTunes for the preview clips.
+const showMenu = usePhoneMenu()
+const intro = ref(true) // the vinyl intro, every visit
 const query = ref('')
 const results = ref(null) // null = nothing searched yet
 const mode = ref('lyrics')
@@ -198,10 +204,10 @@ const services = computed(() => {
 </script>
 
 <template>
-  <div class="music">
+  <div class="music" :class="{ 'with-menu': showMenu }">
     <header class="top">
       <h1 class="brand">
-        <RouterLink to="/" class="home"><AppLogo word="music" /></RouterLink>
+        <RouterLink :to="user ? '/home' : '/'" class="home"><AppLogo word="music" /></RouterLink>
       </h1>
       <ThemeToggle class="toggle" />
     </header>
@@ -325,14 +331,23 @@ const services = computed(() => {
         </ul>
       </template>
     </BottomSheet>
+
+    <PhoneMenu v-if="showMenu" />
+    <MusicIntro v-if="intro" @done="intro = false" />
   </div>
 </template>
 
 <style scoped>
 /* Its own page outside the app shell: the window scrolls (like the auth page on phones). */
 .music {
+  --dock-gap: max(14px, env(safe-area-inset-bottom));
   min-height: var(--app-h);
   padding: max(16px, var(--top-inset)) 0 calc(72px + env(safe-area-inset-bottom));
+}
+
+/* Room under the list for the round menu button. */
+.music.with-menu {
+  padding-bottom: calc(var(--dock-gap) + 96px);
 }
 
 /* The sticker lockup with "music" instead of "mērķis", centred; theme toggle top right. */

@@ -13,7 +13,8 @@ import LoadingScreen from '@/components/LoadingScreen.vue'
   </RouterView>
 
   <!-- The signed-in shell shows the version in its header (desktop) and menu (phones) instead. -->
-  <AppVersion v-if="$route.meta.viewKey !== 'app'" />
+  <!-- /spotify: the selection bubble sits in that corner (the version is in the phone menu there). -->
+  <AppVersion v-if="$route.meta.viewKey !== 'app' && $route.name !== 'spotify'" />
   <LoadingScreen />
 </template>
 

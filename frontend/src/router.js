@@ -8,8 +8,10 @@ const router = createRouter({
     { path: '/', name: 'landing', component: LandingView },
     // Same view key for both: the page stays mounted and only the form swaps.
     { path: '/login', name: 'login', component: () => import('./views/AuthView.vue'), meta: { mode: 'login', guestOnly: true, viewKey: 'auth' } },
-    // Music prototype: lyric snippet → songs + previews. Public, not in any menu.
+    // Music tools: public pages outside the shell, in the phone menu when signed in (v2.0).
+    // /music = lyric snippet → songs + previews; /spotify = bulk playlist editing (Spotify sign-in comes back here).
     { path: '/music', name: 'music', component: () => import('./views/MusicView.vue') },
+    { path: '/spotify', name: 'spotify', component: () => import('./views/SpotifyView.vue') },
     { path: '/register', name: 'register', component: () => import('./views/AuthView.vue'), meta: { mode: 'register', guestOnly: true, viewKey: 'auth' } },
     {
       // Signed-in app: side nav + one shared shell (viewKey keeps it mounted between pages).
