@@ -17,6 +17,7 @@ import BottomSheet from '@/components/BottomSheet.vue'
 import Expand from '@/components/Expand.vue'
 import PhoneMenu from '@/components/PhoneMenu.vue'
 import MusicIntro from '@/components/MusicIntro.vue'
+import SpotifyStats from '@/components/SpotifyStats.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import { user } from '@/lib/auth'
 import { vSlidePill } from '@/lib/directives'
@@ -25,9 +26,12 @@ import { usePhoneMenu } from '@/lib/nav'
 import * as spotify from '@/lib/spotify'
 
 /*
- * /spotify (v2.0, public): bulk playlist editing. Pick songs from a playlist, Liked Songs or a search — the
- * selection survives switching between them — then add them all to a new or existing playlist (songs already in it
- * are skipped) or to Liked Songs, or remove them from the playlist you are looking at. Everything runs in the browser (lib/spotify.js).
+ * /spotify (public): two tabs.
+ *  - Playlists (v2.0): bulk playlist editing. Liked Songs is listed first, like a playlist (v2.1). Pick songs from
+ *    one or several playlists — the selection survives switching — then add them all to a new or existing playlist
+ *    (songs already in it are skipped) or to Liked Songs, or remove them from the playlist you are looking at.
+ *  - Stats (v2.1): components/SpotifyStats.vue.
+ * Everything runs in the browser (lib/spotify.js). Search was removed in v2.1.
  */
 const showMenu = usePhoneMenu()
 const intro = ref(true) // the vinyl intro, every visit (the page loads underneath meanwhile)
@@ -48,48 +52,69 @@ function fail(e) {
   else say(t('spotify.error'), true)
 }
 
-/* ---------- Where songs come from: Liked | Playlists (→ one playlist) | Search ---------- */
-const SOURCE_KEY = 'merkis-spotify-source'
-const source = ref(localStorage.getItem(SOURCE_KEY) || 'lists')
-watch(source, (s) => localStorage.setItem(SOURCE_KEY, s))
+/* ---------- Tabs: Playlists | Stats ---------- */
+const TAB_KEY = 'merkis-spotify-source' // v2.0 stored lists | liked | search here; anything but 'stats' = Playlists
+const tab = ref(localStorage.getItem(TAB_KEY) === 'stats' ? 'stats' : 'lists')
+watch(tab, (v) => localStorage.setItem(TAB_KEY, v))
 
-const liked = ref(null) // tracks; null = not loaded
-const likedLoading = ref(false)
-const playlists = ref(null)
-const openList = ref(null) // the playlist being looked at
+/* Liked Songs sits at the top of the playlists, as one more playlist (id 'liked'). */
+const LIKED = 'liked'
+const likedTotal = ref(null)
+const playlists = ref(null) // your own playlists (not Liked Songs)
+const openList = ref(null) // the playlist being looked at (Liked Songs included)
 const listTracks = ref({}) // playlist id → tracks (cache for this visit)
 const listLoading = ref(false)
 
-async function loadLiked() {
-  if (liked.value || likedLoading.value) return
-  likedLoading.value = true
-  try {
-    liked.value = await spotify.likedTracks((part) => (liked.value = part))
-  } catch (e) {
-    fail(e)
-  } finally {
-    likedLoading.value = false
-  }
-}
+const likedEntry = computed(() => ({
+  id: LIKED,
+  liked: true,
+  name: t('spotify.liked'),
+  count: listTracks.value[LIKED]?.length ?? likedTotal.value,
+  url: 'https://open.spotify.com/collection/tracks',
+}))
+const allLists = computed(() => (playlists.value ? [likedEntry.value, ...playlists.value] : null))
 
 async function loadPlaylists(force = false) {
   if (playlists.value && !force) return
   try {
-    playlists.value = await spotify.myPlaylists(account.value.id)
+    const [lists, total] = await Promise.all([spotify.myPlaylists(account.value.id), spotify.likedCount()])
+    likedTotal.value = total
+    playlists.value = lists
   } catch (e) {
     fail(e)
   }
 }
 
+const inFlight = {}
+const loaded = new Set() // lists whose every song is in listTracks (a list still loading shows its first pages)
 async function tracksOf(id, onPage) {
-  if (!listTracks.value[id]) listTracks.value[id] = await spotify.playlistTracks(id, onPage)
-  return listTracks.value[id]
+  if (loaded.has(id)) return listTracks.value[id]
+  // One request chain per list, even when Stats and the list on screen ask at once.
+  inFlight[id] ??= (id === LIKED ? spotify.likedTracks(onPage) : spotify.playlistTracks(id, onPage)).finally(() => delete inFlight[id])
+  const tracks = await inFlight[id]
+  listTracks.value = { ...listTracks.value, [id]: tracks }
+  loaded.add(id)
+  return tracks
+}
+
+/** Stats → Your library: Liked Songs + every playlist of yours (cached, so opening them later is instant). */
+async function loadLibrary(onStep) {
+  await loadPlaylists()
+  if (!playlists.value) throw new Error('playlists')
+  onStep(t('spotify.liked'))
+  const liked = await tracksOf(LIKED)
+  const lists = []
+  for (const p of playlists.value) {
+    onStep(p.name)
+    lists.push({ id: p.id, name: p.name, tracks: await tracksOf(p.id) })
+  }
+  return { liked, lists }
 }
 
 async function openPlaylist(p) {
   openList.value = p
   filter.value = ''
-  if (listTracks.value[p.id]) return
+  if (loaded.has(p.id)) return
   listLoading.value = true
   try {
     await tracksOf(p.id, (part) => openList.value?.id === p.id && (listTracks.value = { ...listTracks.value, [p.id]: part }))
@@ -100,36 +125,12 @@ async function openPlaylist(p) {
   }
 }
 
-function setSource(s) {
-  source.value = s
+function setTab(v) {
+  if (tab.value !== v) say('')
+  tab.value = v
   filter.value = ''
   limit.value = PAGE
-  if (s === 'liked') loadLiked()
-  if (s === 'lists') loadPlaylists()
-}
-
-/* Search: 10 per page (Spotify's limit), "Load more" asks for the next ten. */
-const query = ref('')
-const found = ref(null)
-const searching = ref(false)
-const searchMore = ref(false)
-let searched = ''
-
-async function search(more = false) {
-  const q = more ? searched : query.value.trim()
-  if (!q || searching.value) return
-  searching.value = true
-  try {
-    const { tracks, more: hasMore } = await spotify.searchTracks(q, more ? found.value.length : 0)
-    searched = q
-    const seen = new Set(more ? found.value.map((s) => s.uri) : [])
-    found.value = [...(more ? found.value : []), ...tracks.filter((s) => !seen.has(s.uri))]
-    searchMore.value = hasMore
-  } catch (e) {
-    fail(e)
-  } finally {
-    searching.value = false
-  }
+  if (v === 'lists') loadPlaylists()
 }
 
 /* ---------- The list on screen ---------- */
@@ -138,25 +139,19 @@ const PAGE = 100 // rows rendered at a time (Liked Songs can run into thousands)
 const limit = ref(PAGE)
 watch(filter, () => (limit.value = PAGE))
 
-const baseTracks = computed(() => {
-  if (source.value === 'liked') return liked.value || []
-  if (source.value === 'lists') return openList.value ? listTracks.value[openList.value.id] || [] : []
-  return found.value || []
-})
+const baseTracks = computed(() => (openList.value ? listTracks.value[openList.value.id] || [] : []))
 
 const shown = computed(() => {
   const words = filter.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  if (!words.length || source.value === 'search') return baseTracks.value
+  if (!words.length) return baseTracks.value
   return baseTracks.value.filter((s) => {
     const text = `${s.name} ${s.artists} ${s.album}`.toLowerCase()
     return words.every((w) => text.includes(w))
   })
 })
 const visible = computed(() => shown.value.slice(0, limit.value))
-const showTracks = computed(() => source.value !== 'lists' || openList.value)
-const loadingList = computed(
-  () => (source.value === 'liked' && likedLoading.value) || (source.value === 'lists' && listLoading.value),
-)
+const showTracks = computed(() => tab.value === 'lists' && openList.value)
+const loadingList = computed(() => listLoading.value)
 
 /* ---------- Selection (by URI, kept across sources) ---------- */
 const selected = ref(new Map()) // uri → track
@@ -252,11 +247,13 @@ async function addToLiked() {
   selOpen.value = false
   busy.value = true
   try {
-    const have = new Set((liked.value || []).map((s) => s.uri))
+    // Which are saved already: from the loaded list, else ask Spotify (it would just re-save them otherwise).
+    const have = new Set((await tracksOf(LIKED)).map((s) => s.uri))
     const fresh = [...selected.value.keys()].filter((u) => !have.has(u))
     await spotify.saveToLiked(fresh)
-    // Newest first, like Spotify shows them. Only when the whole list is here (a half-loaded one gets reloaded).
-    if (liked.value && !likedLoading.value) liked.value = [...fresh.map((u) => selected.value.get(u)), ...liked.value]
+    // Newest first, like Spotify shows them.
+    const now = new Date().toISOString()
+    listTracks.value = { ...listTracks.value, [LIKED]: [...fresh.map((u) => ({ ...selected.value.get(u), addedAt: now })), ...listTracks.value[LIKED]] }
     const skipped = selected.value.size - fresh.length
     say(
       !fresh.length
@@ -283,6 +280,7 @@ async function createAndAdd() {
   try {
     made = await spotify.createPlaylist(name)
     listTracks.value = { ...listTracks.value, [made.id]: [] }
+    loaded.add(made.id)
     playlists.value = [made, ...(playlists.value || [])]
     newName.value = ''
   } catch (e) {
@@ -294,11 +292,12 @@ async function createAndAdd() {
   if (made) await addTo(made)
 }
 
-const pickable = computed(() => (playlists.value || []).filter((p) => p.id !== (source.value === 'lists' ? openList.value?.id : null)))
+// Liked Songs has its own option ("Add to Liked Songs"), so the picker lists only real playlists.
+const pickable = computed(() => (playlists.value || []).filter((p) => p.id !== openList.value?.id))
 
-// Remove = only from the playlist on screen, only its selected songs. Two taps, like deleting a whiteboard.
+// Remove = only from the playlist on screen (Liked Songs too), only its selected songs. Two taps, like deleting a whiteboard.
 const inOpenList = computed(() => {
-  if (source.value !== 'lists' || !openList.value) return []
+  if (!openList.value) return []
   const here = new Set((listTracks.value[openList.value.id] || []).map((s) => s.uri))
   return [...selected.value.keys()].filter((u) => here.has(u))
 })
@@ -313,10 +312,11 @@ async function remove() {
   const uris = inOpenList.value
   busy.value = true
   try {
-    await spotify.removeFromPlaylist(list.id, uris)
+    if (list.liked) await spotify.removeFromLiked(uris)
+    else await spotify.removeFromPlaylist(list.id, uris)
     const gone = new Set(uris)
     listTracks.value = { ...listTracks.value, [list.id]: listTracks.value[list.id].filter((s) => !gone.has(s.uri)) }
-    list.count = Math.max(0, (list.count ?? uris.length) - uris.length)
+    if (!list.liked) list.count = Math.max(0, (list.count ?? uris.length) - uris.length)
     say(t('spotify.removed', { n: uris.length, name: list.name }))
     clearSelection()
   } catch (e) {
@@ -345,7 +345,7 @@ async function start() {
 async function loadAccount() {
   try {
     account.value = await spotify.me()
-    setSource(source.value)
+    setTab(tab.value)
   } catch (e) {
     fail(e)
   }
@@ -354,8 +354,9 @@ async function loadAccount() {
 function disconnect() {
   spotify.disconnect()
   account.value = null
-  liked.value = playlists.value = openList.value = found.value = null
+  playlists.value = openList.value = likedTotal.value = null
   listTracks.value = {}
+  loaded.clear()
   clearSelection()
   say('')
 }
@@ -372,7 +373,7 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
 </script>
 
 <template>
-  <div class="spotify" :class="{ 'has-bar': count, 'with-menu': showMenu }">
+  <div class="spotify" :class="{ 'has-bar': count && tab === 'lists', 'with-menu': showMenu }">
     <header class="top">
       <h1 class="brand">
         <RouterLink :to="user ? '/home' : '/'" class="home"><AppLogo word="playlists" /></RouterLink>
@@ -399,21 +400,26 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
       </section>
 
       <template v-else>
-        <div v-slide-pill class="segmented raised rise" role="group" :aria-label="$t('spotify.from')">
-          <button type="button" :aria-pressed="source === 'lists'" @click="setSource('lists')">{{ $t('spotify.playlists') }}</button>
-          <button type="button" :aria-pressed="source === 'liked'" @click="setSource('liked')">{{ $t('spotify.liked') }}</button>
-          <button type="button" :aria-pressed="source === 'search'" @click="setSource('search')">{{ $t('spotify.search') }}</button>
+        <div v-slide-pill class="segmented raised rise" role="group" :aria-label="$t('spotify.sections')">
+          <button type="button" :aria-pressed="tab === 'lists'" @click="setTab('lists')">{{ $t('spotify.playlists') }}</button>
+          <button type="button" :aria-pressed="tab === 'stats'" @click="setTab('stats')">{{ $t('stats.tab') }}</button>
         </div>
 
-        <!-- Playlists: pick one first -->
-        <template v-if="source === 'lists' && !openList">
-          <p v-if="!playlists" class="empty-state">{{ $t('spotify.loading') }}</p>
-          <p v-else-if="!playlists.length" class="empty-state">{{ $t('spotify.noPlaylists') }}</p>
+        <!-- Stats waits for the account (playlists are filtered by owner id). -->
+        <template v-if="tab === 'stats'">
+          <SpotifyStats v-if="account" :load-library="loadLibrary" @error="fail" />
+          <p v-else class="empty-state">{{ $t('spotify.loading') }}</p>
+        </template>
+
+        <!-- Playlists (Liked Songs first): pick one first -->
+        <template v-if="tab === 'lists' && !openList">
+          <p v-if="!allLists" class="empty-state">{{ $t('spotify.loading') }}</p>
           <ul v-else class="list stagger">
-            <li v-for="p in playlists" :key="p.id">
+            <li v-for="p in allLists" :key="p.id">
               <button type="button" class="row list-row" @click="openPlaylist(p)">
-                <span class="cover">
+                <span class="cover" :class="{ liked: p.liked }">
                   <img v-if="p.cover" :src="p.cover" alt="" loading="lazy" />
+                  <HeartIcon v-else-if="p.liked" aria-hidden="true" />
                   <QueueListIcon v-else aria-hidden="true" />
                 </span>
                 <span class="meta">
@@ -426,7 +432,7 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
         </template>
 
         <template v-if="showTracks">
-          <div v-if="source === 'lists'" class="list-head">
+          <div class="list-head">
             <button type="button" class="icon-btn" :aria-label="$t('spotify.allPlaylists')" @click="openList = null; filter = ''">
               <ArrowLeftIcon aria-hidden="true" />
             </button>
@@ -436,14 +442,7 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
             </a>
           </div>
 
-          <form v-if="source === 'search'" class="card find" @submit.prevent="search()">
-            <label class="visually-hidden" for="sp-q">{{ $t('spotify.search') }}</label>
-            <input id="sp-q" v-model="query" class="input" type="search" maxlength="200" :placeholder="$t('spotify.searchPlaceholder')" autocomplete="off" />
-            <button type="submit" class="btn btn-primary" :disabled="searching || !query.trim()">
-              <MagnifyingGlassIcon aria-hidden="true" />{{ $t('spotify.search') }}
-            </button>
-          </form>
-          <div v-else class="filter">
+          <div class="filter">
             <MagnifyingGlassIcon aria-hidden="true" />
             <label class="visually-hidden" for="sp-filter">{{ $t('spotify.filter') }}</label>
             <input id="sp-filter" v-model="filter" class="input" type="search" :placeholder="$t('spotify.filter')" autocomplete="off" />
@@ -457,7 +456,7 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
           </div>
 
           <p v-if="loadingList && !shown.length" class="empty-state">{{ $t('spotify.loading') }}</p>
-          <p v-else-if="!shown.length && (source !== 'search' || found)" class="empty-state">{{ $t('spotify.empty') }}</p>
+          <p v-else-if="!shown.length" class="empty-state">{{ $t('spotify.empty') }}</p>
 
           <ul v-if="visible.length" class="list tracks">
             <li v-for="(s, i) in visible" :key="s.uri">
@@ -486,9 +485,6 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
           <button v-if="shown.length > limit" type="button" class="btn btn-ghost more" @click="limit += PAGE">
             {{ $t('spotify.showMore', { n: shown.length - limit }) }}
           </button>
-          <button v-if="source === 'search' && found?.length && searchMore" type="button" class="btn btn-ghost more" :disabled="searching" @click="search(true)">
-            {{ searching ? $t('spotify.loading') : $t('spotify.loadMore') }}
-          </button>
         </template>
 
         <p class="account">
@@ -503,7 +499,7 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
     <div class="sel-backdrop" :class="{ open: selOpen }" aria-hidden="true" @click="selOpen = false" />
     <div class="sel-layer">
       <Transition name="bubble">
-        <div v-if="count" class="sel" :class="{ open: selOpen }">
+        <div v-if="count && tab === 'lists'" class="sel" :class="{ open: selOpen }">
           <ul class="sel-options" :inert="!selOpen">
             <li style="--i: 0">
               <button type="button" class="sel-opt" style="--tint: var(--sky)" :disabled="busy" @click="openPicker('add')">
@@ -754,6 +750,10 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
   color: var(--ink);
 }
 
+.cover.liked {
+  background: var(--rose);
+}
+
 .cover.small {
   width: 44px;
   height: 44px;
@@ -835,18 +835,6 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
 
 .filter .input {
   padding-left: 46px;
-}
-
-.find {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-  padding: 10px;
-}
-
-.find .btn svg {
-  width: 18px;
-  height: 18px;
 }
 
 .tools {
