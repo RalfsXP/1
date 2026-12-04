@@ -194,8 +194,9 @@ async function paged(path, onPage) {
   return all
 }
 
-function smallestCover(images = []) {
-  const sorted = [...images].sort((a, b) => (a.width || 0) - (b.width || 0))
+/** Spotify sends `images: null` for a playlist without a cover (a new, empty one). */
+function smallestCover(images) {
+  const sorted = [...(images || [])].sort((a, b) => (a.width || 0) - (b.width || 0))
   return (sorted.find((i) => (i.width || 0) >= 64) || sorted.at(-1))?.url || null
 }
 
