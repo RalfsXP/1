@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 
 /*
- * Spotify for /spotify (v2.0): sign-in + the few Web API calls the playlist tool needs, all from the browser.
+ * Spotify for /spotify (v2.0; Stats v2.1): sign-in + the Web API calls the playlist tool and Stats need, all from the browser.
  *
  * Sign-in = Authorization Code with PKCE (no client secret anywhere); tokens live in this browser's localStorage.
  * Client ID = VITE_SPOTIFY_CLIENT_ID (Vercel → merkis → Environment Variables; not a secret). Redirect URI =
@@ -10,9 +10,12 @@ import { ref } from 'vue'
  *
  * API as of the February 2026 Development Mode changes: playlists are read/edited via /playlists/{id}/items
  * (entries carry `item`, not `track`), created via POST /me/playlists; only playlists the user owns or
- * collaborates on can be read or edited; search returns at most 10 per page. Development Mode apps work only for
- * the accounts added in the dashboard (5 users; the app owner needs Premium). Saving to Liked Songs = PUT /me/library
- * (?uris=, 40 per request; PUT /me/tracks was removed).
+ * collaborates on can be read or edited. Development Mode apps work only for the accounts added in the dashboard
+ * (5 users; the app owner needs Premium). Liked Songs: save = PUT /me/library, remove = DELETE /me/library (?uris=,
+ * 40 per request; PUT/DELETE /me/tracks were removed). Stats: GET /me/top/{artists|tracks} (time_range short_term ≈ 4
+ * weeks, medium_term ≈ 6 months, long_term ≈ 1 year; 50 max, ranked, no play counts) and /me/player/recently-played
+ * (last 50 plays). Gone for Dev Mode apps (checked Dec 2026): genres, popularity and followers on artists/tracks,
+ * audio features/analysis (403), recommendations (404), related artists and artist top tracks (403).
  */
 
 export const CLIENT_ID = import.meta.env.VITE_SPOTIFY_CLIENT_ID || ''
@@ -25,7 +28,10 @@ const SCOPES = [
   'playlist-read-collaborative',
   'playlist-modify-private',
   'playlist-modify-public',
+  'user-top-read', // Stats (v2.1)
+  'user-read-recently-played', // Stats (v2.1)
 ].join(' ')
+const STATS_SCOPES = ['user-top-read', 'user-read-recently-played']
 const TOKEN_KEY = 'merkis-spotify'
 const PKCE_KEY = 'merkis-spotify-pkce'
 const ACCOUNTS = 'https://accounts.spotify.com'
@@ -51,9 +57,18 @@ function saveTokens(data) {
     // Spotify may rotate the refresh token; keep the old one when it doesn't send a new one.
     refresh_token: data.refresh_token || tokens?.refresh_token,
     expires_at: Date.now() + (data.expires_in - 60) * 1000,
+    // What the user granted (space-separated). Sign-ins from before v2.1 lack the Stats scopes → Stats asks to reconnect.
+    scope: data.scope ?? tokens?.scope ?? '',
   }
   localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens))
   connected.value = true
+}
+
+/** The sign-in includes the Stats permissions (top items + recently played). */
+export function hasStatsScopes() {
+  if (DEMO) return true
+  const granted = (tokens?.scope || '').split(' ')
+  return STATS_SCOPES.every((s) => granted.includes(s))
 }
 
 export function disconnect() {
@@ -69,7 +84,7 @@ const randomString = (n) => base64url(crypto.getRandomValues(new Uint8Array(n)))
 
 /** Off to Spotify's consent page; it comes back to /spotify?code=…&state=… */
 export async function connect() {
-  if (DEMO) return saveTokens({ access_token: 'demo', refresh_token: 'demo', expires_in: 86400 })
+  if (DEMO) return saveTokens({ access_token: 'demo', refresh_token: 'demo', expires_in: 86400, scope: SCOPES })
   const verifier = randomString(48)
   const state = randomString(16)
   const challenge = base64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))
@@ -194,10 +209,10 @@ async function paged(path, onPage) {
   return all
 }
 
-/** Spotify sends `images: null` for a playlist without a cover (a new, empty one). */
-function smallestCover(images) {
+/** The smallest image at least `min` px wide (else the biggest). Spotify sends `images: null` for a playlist without a cover. */
+function smallestCover(images, min = 64) {
   const sorted = [...(images || [])].sort((a, b) => (a.width || 0) - (b.width || 0))
-  return (sorted.find((i) => (i.width || 0) >= 64) || sorted.at(-1))?.url || null
+  return (sorted.find((i) => (i.width || 0) >= min) || sorted.at(-1))?.url || null
 }
 
 /** A track as the page uses it; null for local files, episodes and removed tracks. */
@@ -208,15 +223,33 @@ function toTrack(t, addedAt = null) {
     id: t.id,
     name: t.name,
     artists: (t.artists || []).map((a) => a.name).join(', '),
+    artistList: (t.artists || []).map((a) => ({ id: a.id, name: a.name })),
     album: t.album?.name || '',
+    albumId: t.album?.id || null,
+    albumType: t.album?.album_type || null, // album | single | compilation
+    released: t.album?.release_date || '', // YYYY, YYYY-MM or YYYY-MM-DD
     year: (t.album?.release_date || '').slice(0, 4),
+    ms: t.duration_ms || 0,
+    explicit: Boolean(t.explicit),
     cover: smallestCover(t.album?.images),
     addedAt,
     url: t.external_urls?.spotify || null,
   }
 }
 
+const toArtist = (a) => ({
+  id: a.id,
+  name: a.name,
+  image: smallestCover(a.images, 160),
+  url: a.external_urls?.spotify || null,
+})
+
 export const me = () => call('/me')
+
+/** How many songs are in Liked Songs (one small request). */
+export async function likedCount() {
+  return (await call('/me/tracks?limit=1')).total ?? null
+}
 
 /** Liked Songs, newest first. */
 export async function likedTracks(onPage) {
@@ -245,13 +278,6 @@ export async function playlistTracks(id, onPage) {
   return map(items)
 }
 
-/** Track search, 10 per page (Spotify's maximum for Development Mode apps). */
-export async function searchTracks(q, offset = 0) {
-  const params = new URLSearchParams({ q, type: 'track', limit: '10', offset: String(offset) })
-  const data = await call(`/search?${params}`)
-  return { tracks: data.tracks.items.map((t) => toTrack(t)).filter(Boolean), more: Boolean(data.tracks.next) }
-}
-
 export async function createPlaylist(name) {
   const p = await call('/me/playlists', { method: 'POST', body: { name, public: false } })
   return { id: p.id, name: p.name, cover: null, count: 0, url: p.external_urls?.spotify || null }
@@ -274,4 +300,26 @@ export async function removeFromPlaylist(id, uris) {
 /** Saves songs to Liked Songs, 40 per request (Spotify's limit for PUT /me/library). */
 export async function saveToLiked(uris) {
   for (const part of chunks(uris, 40)) await call(`/me/library?${new URLSearchParams({ uris: part.join(',') })}`, { method: 'PUT' })
+}
+
+/** Takes songs out of Liked Songs, 40 per request. */
+export async function removeFromLiked(uris) {
+  for (const part of chunks(uris, 40)) await call(`/me/library?${new URLSearchParams({ uris: part.join(',') })}`, { method: 'DELETE' })
+}
+
+/* ---------- Stats (v2.1) ---------- */
+
+/** Top artists or songs for a time range (short_term | medium_term | long_term), best first, up to 50. */
+export async function top(type, range) {
+  const data = await call(`/me/top/${type}?${new URLSearchParams({ time_range: range, limit: '50' })}`)
+  return (data.items || []).map((x) => (type === 'artists' ? toArtist(x) : toTrack(x))).filter(Boolean)
+}
+
+/** The last 50 plays, newest first, each with `playedAt` (ISO). */
+export async function recentlyPlayed() {
+  const data = await call('/me/player/recently-played?limit=50')
+  return (data.items || []).map((i) => {
+    const t = toTrack(i.track)
+    return t && { ...t, playedAt: i.played_at }
+  }).filter(Boolean)
 }
