@@ -53,6 +53,11 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->hasMany(Event::class);
     }
 
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
+
     /**
      * Get the attributes that should be cast.
      *

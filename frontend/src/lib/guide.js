@@ -134,11 +134,12 @@ export const GUIDE = [
     id: 'settings',
     title: 'Settings',
     shots: [
-      { name: 'settings', alt: 'Settings: theme, category badges and account' },
+      { name: 'settings', alt: 'Settings: theme, notifications, category badges and account' },
       { name: 'settings-badge', alt: 'Choosing the colour and icon for daily goals' },
     ],
     steps: [
       '**Theme**: choose **Light mode** or **Dark mode**.',
+      '**Notifications**: a good-morning and an evening check-in on this device. See **Notifications** below.',
       '**Category badges**: tap a category (Daily goals, Weekly goals… Events) to open it.',
       'Pick a colour, or your own one with the multicoloured circle, and an icon. Tap **Save**. Every goal or event in that category without a custom badge uses it.',
       '**Account** shows your name and email. Tap **Log out** to sign out on this device.',
@@ -152,6 +153,18 @@ export const GUIDE = [
       'Open merkis.app in Safari.',
       'Tap the **Share** button, then **Add to Home Screen**, then **Add**.',
       'Open Merkis from its new icon. It fills the whole screen like an app. Log in once there and it remembers you.',
+    ],
+  },
+  {
+    id: 'notifications',
+    title: 'Notifications',
+    shots: [{ name: 'notifications', alt: 'Settings: notifications switched on for this phone' }],
+    steps: [
+      'On iPhone, notifications only work in the Home Screen app. Add Merkis to your Home Screen first (see **Use it like an app on iPhone**) and open it from there.',
+      'Open **Settings** and switch on **On this device**. Tap **Allow** when your phone asks.',
+      'Every day you get **Good morning** at 9:00 and an **Evening check-in** at 21:00 (Latvian time), a reminder to see if all of today’s goals are done. Tap it to open your daily goals.',
+      'Tap **Send a test** to check that it works.',
+      'Every phone or computer has its own switch. Logging out turns notifications off on that device.',
     ],
   },
 ]

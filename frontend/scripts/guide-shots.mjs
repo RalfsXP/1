@@ -4,7 +4,7 @@
 // Needs the local dev setup against a THROWAWAY database (never prod), seeded with the demo account:
 //   DemoSeeder (DEMO_PASSWORD=… php artisan db:seed --class=DemoSeeder --force with the scratch DB_* vars, see CLAUDE.md),
 //   the PHP server on :8000 and `npm run dev` on :5173. Then, from frontend/:
-//   DEMO_PASSWORD=… node scripts/guide-shots.mjs [name,name]   (no names = all 17 shots × 2 themes)
+//   DEMO_PASSWORD=… node scripts/guide-shots.mjs [name,name]   (no names = all 18 shots × 2 themes)
 // Google Chrome must be installed in /Applications.
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -176,7 +176,25 @@ for (const theme of ['dark', 'light']) {
   await shot('custom', theme)
 
   await go('/settings')
+  // Headless Chrome can't be given the notification permission here, so fake it and the browser's push subscription
+  // (shots only: the subscription saved for the demo account points nowhere), then open Settings again to pick it up.
+  await js(`Object.defineProperty(Notification, 'permission', { get: () => 'granted', configurable: true });
+    Notification.requestPermission = async () => 'granted';
+    let sub = null;
+    PushManager.prototype.getSubscription = async () => sub;
+    PushManager.prototype.subscribe = async () => (sub = { endpoint: 'https://push.example.invalid/guide-shot',
+      toJSON() { return { endpoint: this.endpoint, keys: { p256dh: 'guide', auth: 'guide' } } }, unsubscribe: async () => ((sub = null), true) });
+    const r = document.querySelector('#app').__vue_app__.config.globalProperties.$router;
+    await r.push('/guide'); await new Promise((s) => setTimeout(s, 600)); await r.push('/settings'); return true`)
+  await sleep(1500)
   await shot('settings', theme)
+  await js(`document.querySelector('.notify .switch-input').click(); return true`)
+  await sleep(1500)
+  await scrollMainTo('.notify', 150)
+  await sleep(400)
+  await shot('notifications', theme)
+  await js(`document.querySelector('main.main').scrollTop = 0; return true`)
+  await sleep(300)
   await js(`document.querySelector('.row-head').click(); return true`)
   await sleep(600)
   await scrollMainTo('.row.open', 90)

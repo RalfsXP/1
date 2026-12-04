@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import api from './api'
 import { locale, setLocale } from './i18n'
+import { disablePush } from './push'
 
 /** The signed-in user, `null` when signed out, `undefined` until first checked. */
 export const user = ref(undefined)
@@ -60,6 +61,8 @@ export async function changeLocale(next) {
 
 /** Sign out; an already expired session (401/419) counts as signed out too, so the user is never stuck. */
 export async function logout() {
+  // The next person signing in on this phone shouldn't get this account's reminders.
+  await disablePush().catch(() => {})
   try {
     await api.post('/logout')
   } catch (e) {

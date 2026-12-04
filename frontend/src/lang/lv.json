@@ -164,6 +164,18 @@
     "languages": {
       "lv": "Latviešu",
       "en": "English"
+    },
+    "notify": {
+      "title": "Paziņojumi",
+      "device": "Šajā ierīcē",
+      "homeScreen": "Lai saņemtu paziņojumus, pievieno Merkis sākuma ekrānam: Kopīgot, tad Pievienot sākuma ekrānam. Atver to no turienes un ieslēdz tos šeit.",
+      "unsupported": "Šis pārlūks nevar rādīt paziņojumus.",
+      "notReady": "Paziņojumi vēl nav pieejami.",
+      "denied": "Paziņojumi Merkis ir bloķēti. Atļauj tos tālruņa iestatījumos sadaļā Paziņojumi.",
+      "schedule": "Saņemsi “Labrīt” plkst. 9:00 un vakara pārbaudi plkst. 21:00 (Latvijas laiks).",
+      "test": "Nosūtīt testu",
+      "testSent": "Nosūtīts",
+      "testNone": "Neviena ierīce to nesaņēma"
     }
   },
   "dashboard": {
