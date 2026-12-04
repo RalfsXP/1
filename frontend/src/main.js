@@ -3,6 +3,7 @@ import './assets/main.css'
 import { createApp } from 'vue'
 import App from './App.vue'
 import { vReveal, vSlidePill } from './lib/directives'
+import { registerWorker } from './lib/push'
 import { syncThemeColor } from './lib/theme'
 import { t } from './lib/i18n'
 import router from './router'
@@ -40,4 +41,10 @@ app.use(router).mount('#app')
 
 // Mobile browser chrome takes the real page background of the current theme.
 syncThemeColor()
+
+// Notifications (lib/push.js, public/sw.js): a tapped notification asks the open app to show its page.
+registerWorker()
+navigator.serviceWorker?.addEventListener('message', (e) => {
+  if (e.data?.type === 'merkis:open' && typeof e.data.url === 'string') router.push(e.data.url)
+})
 

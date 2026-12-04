@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ChevronDownIcon, InformationCircleIcon } from '@heroicons/vue/24/outline'
 import BadgePicker from '@/components/BadgePicker.vue'
@@ -10,6 +10,7 @@ import { categoryStyle, saveCategoryStyle } from '@/lib/goals'
 import { LOCALES, locale, t } from '@/lib/i18n'
 import { withLoader } from '@/lib/loader'
 import { PERIODS } from '@/lib/periods'
+import { disablePush, enablePush, loadPush, loaded, publicKey, pushState, refreshPushState, sendTest, subscribed } from '@/lib/push'
 import { theme, toggleTheme } from '@/lib/theme'
 
 const router = useRouter()
@@ -43,6 +44,43 @@ async function save(period) {
     error.value = t('auth.errorGeneric')
   } finally {
     saving.value = false
+  }
+}
+
+/* Notifications (lib/push.js): this device's switch; the two daily times are fixed (backend config push.schedule). */
+const pushBusy = ref(false)
+const pushError = ref('')
+const testResult = ref('')
+const pushReady = computed(() => ['default', 'granted', 'denied'].includes(pushState.value))
+
+onMounted(() => {
+  refreshPushState()
+  if (pushReady.value) loadPush(user.value?.id).catch(() => (pushError.value = t('auth.errorGeneric')))
+})
+
+async function toggleDevice(e) {
+  const on = e.target.checked
+  pushBusy.value = true
+  pushError.value = ''
+  testResult.value = ''
+  try {
+    if (on) e.target.checked = await enablePush(user.value?.id)
+    else await disablePush()
+  } catch {
+    e.target.checked = subscribed.value
+    pushError.value = t('auth.errorGeneric')
+  } finally {
+    pushBusy.value = false
+  }
+}
+
+async function test() {
+  testResult.value = ''
+  try {
+    const sent = await sendTest()
+    testResult.value = t(sent ? 'settings.notify.testSent' : 'settings.notify.testNone')
+  } catch {
+    testResult.value = t('auth.errorGeneric')
   }
 }
 
@@ -84,6 +122,41 @@ function signOut() {
             </button>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section v-reveal class="section">
+      <h2 class="section-title">{{ $t('settings.notify.title') }}</h2>
+      <div class="card prefs notify">
+        <p v-if="pushState === 'needs-home-screen'" class="note">{{ $t('settings.notify.homeScreen') }}</p>
+        <p v-else-if="pushState === 'unsupported'" class="note">{{ $t('settings.notify.unsupported') }}</p>
+        <p v-else-if="loaded && !publicKey" class="note">{{ $t('settings.notify.notReady') }}</p>
+        <template v-else>
+          <label class="pref">
+            <span class="pref-name">{{ $t('settings.notify.device') }}</span>
+            <input
+              type="checkbox"
+              class="switch-input"
+              :checked="subscribed"
+              :disabled="!loaded || pushBusy || pushState === 'denied'"
+              @change="toggleDevice"
+            />
+          </label>
+          <p v-if="pushState === 'denied'" class="note">{{ $t('settings.notify.denied') }}</p>
+
+          <Expand>
+          <div v-if="subscribed" class="notify-body">
+            <p class="note">{{ $t('settings.notify.schedule') }}</p>
+            <div class="test">
+              <button type="button" class="btn btn-ghost" @click="test">{{ $t('settings.notify.test') }}</button>
+              <span class="hint" role="status">{{ testResult }}</span>
+            </div>
+          </div>
+          </Expand>
+          <Expand>
+          <p v-if="pushError" class="error" role="alert"><InformationCircleIcon aria-hidden="true" />{{ pushError }}</p>
+          </Expand>
+        </template>
       </div>
     </section>
 
@@ -168,6 +241,34 @@ function signOut() {
 
 .pref .segmented {
   flex: 1 1 280px;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.notify-body {
+  display: grid;
+  gap: 14px;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.switch-input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.test {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .rows {

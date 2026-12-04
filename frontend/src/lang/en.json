@@ -164,6 +164,18 @@
     "languages": {
       "lv": "Latviešu",
       "en": "English"
+    },
+    "notify": {
+      "title": "Notifications",
+      "device": "On this device",
+      "homeScreen": "Add Merkis to your Home Screen to get notifications: Share, then Add to Home Screen. Open it from there and switch them on here.",
+      "unsupported": "This browser can't show notifications.",
+      "notReady": "Notifications aren't available yet.",
+      "denied": "Notifications are blocked for Merkis. Allow them in your phone's Settings, under Notifications.",
+      "schedule": "You’ll get “Good morning” at 9:00 and an evening check-in at 21:00 (Latvian time).",
+      "test": "Send a test",
+      "testSent": "Sent",
+      "testNone": "No device got it"
     }
   },
   "dashboard": {

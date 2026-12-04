@@ -9,6 +9,7 @@ import PillNav from '@/components/PillNav.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import { user } from '@/lib/auth'
 import { NAV_FOOT, NAV_MAIN } from '@/lib/nav'
+import { syncPush } from '@/lib/push'
 
 /**
  * Signed-in layout (v1.8).
@@ -61,6 +62,7 @@ onBeforeUnmount(() => phone.removeEventListener('change', onMedia))
 // Once the app is idle, load the other pages' code in the background, so the first visit to each slides
 // in as smoothly as later ones (no download/parse pause mid-transition). The whiteboard editor (Fabric) is skipped.
 onMounted(() => {
+  syncPush(user.value?.id)
   const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1200))
   idle(() =>
     router
