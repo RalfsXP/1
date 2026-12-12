@@ -220,6 +220,8 @@ Frontend (Vercel → merkis): optional VITE_SPOTIFY_CLIENT_ID (Spotify developer
 - Git: owner commits & pushes himself. Work on a `version/x.y` branch from `main`; never commit/push unless asked. Exclude `.idea/` and `.claude/` from suggested `git add` (use `git add backend frontend README.md CLAUDE.md`).
 - Merging to `main` = production deploy of both Vercel projects.
 - **Notification cron lives in Supabase, not Vercel** (Hobby cron = once a day): pg_cron job `merkis-push-tick` (`* * * * *`) does `net.http_post('https://merkis.app/api/push/tick')` with header X-Cron-Secret read from Vault secret `merkis_cron_secret`. Changing CRON_SECRET = update both. `select * from cron.job_run_details order by start_time desc limit 5;` shows recent runs.
+  No notifications at all → first check `select jobname, active from cron.job;` (the job was missing from 4 Dec 2026, recreated 13 Dec 2026), then `select status_code, content, created from net._http_response order by created desc limit 5;` (200 = fine, 404 = wrong secret). Recreate:
+  `select cron.schedule('merkis-push-tick', '* * * * *', $$ select net.http_post(url := 'https://merkis.app/api/push/tick', headers := jsonb_build_object('Content-Type', 'application/json', 'X-Cron-Secret', (select decrypted_secret from vault.decrypted_secrets where name = 'merkis_cron_secret')), body := '{}'::jsonb); $$);`
 
 ## Known gotchas (each cost real time once)
 - Login "works" with wrong passwords even if session auth is broken (fails before touching the session). Real check: `POST https://merkis.app/api/login` **without** X-XSRF-TOKEN must return **419**; 422 means SANCTUM_STATEFUL_DOMAINS is wrong/missing → successful logins 500.
