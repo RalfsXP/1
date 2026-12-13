@@ -4,6 +4,7 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { vReveal, vSlidePill } from './lib/directives'
 import { registerWorker } from './lib/push'
+import { followClock } from './lib/scene'
 import { syncThemeColor } from './lib/theme'
 import { t } from './lib/i18n'
 import router from './router'
@@ -38,6 +39,9 @@ app.config.globalProperties.$t = t
 app.directive('slide-pill', vSlidePill)
 app.directive('reveal', vReveal)
 app.use(router).mount('#app')
+
+// Dawn / day / dusk / night photo behind the headers.
+followClock()
 
 // Mobile browser chrome takes the real page background of the current theme.
 syncThemeColor()

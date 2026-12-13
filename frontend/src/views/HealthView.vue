@@ -358,7 +358,7 @@ const icons = {
 }
 
 .summary.ok .summary-icon {
-  background: var(--mint);
+  background: var(--gloss), var(--mint);
   color: var(--ink);
   animation: pop 0.5s var(--spring) backwards 0.1s;
 }
@@ -528,14 +528,14 @@ const icons = {
   height: 10px;
   margin-top: 12px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--surface-2);
 }
 
 .meter-fill {
   display: block;
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--accent);
 }
 

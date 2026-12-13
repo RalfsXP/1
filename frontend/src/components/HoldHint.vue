@@ -25,8 +25,11 @@ import { dismissHoldHint, holdHintDismissed, touchUI } from '@/lib/input'
   gap: 8px;
   margin: 0;
   padding: 8px 6px 8px 14px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--butter) var(--wash-strong), var(--surface));
+  border-radius: var(--r-ctl);
+  background: var(--glass);
+  background-color: color-mix(in srgb, var(--butter) var(--wash), var(--surface));
+  backdrop-filter: var(--blur);
+  box-shadow: var(--card-shadow);
   color: var(--fg);
   font-size: 0.84rem;
   font-weight: 600;

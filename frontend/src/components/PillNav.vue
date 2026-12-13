@@ -4,8 +4,8 @@ import { useRoute } from 'vue-router'
 import { isActive } from '@/lib/nav'
 
 /**
- * Pill navigation with a sliding active pill.
- * variant 'top' (desktop header): white track, icon + label, the active pill is ink.
+ * Navigation with a sliding block under the active item.
+ * variant 'top' (desktop header, on the photo): see-through track, icon + label, the active block is white.
  */
 defineProps({
   items: { type: Array, required: true },
@@ -71,16 +71,16 @@ const active = (item) => isActive(item, route)
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 5px;
-  border-radius: 999px;
+  padding: 4px;
+  border-radius: var(--r-ctl);
 }
 
 .indicator {
   position: absolute;
-  top: 5px;
-  bottom: 5px;
+  top: 4px;
+  bottom: 4px;
   left: 0;
-  border-radius: 999px;
+  border-radius: 9px;
   opacity: 0;
   transition: transform 0.45s var(--spring), width 0.45s var(--spring), opacity 0.2s ease;
 }
@@ -100,12 +100,12 @@ const active = (item) => isActive(item, route)
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: 999px;
+  border-radius: 9px;
   font-size: 0.92rem;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.3s var(--ease), transform 0.25s var(--spring);
+  transition: color 0.3s var(--ease), background-color 0.2s, transform 0.25s var(--spring);
 }
 
 .item:active {
@@ -120,27 +120,29 @@ const active = (item) => isActive(item, route)
 
 /* ---------- Desktop header ---------- */
 .top {
-  background: var(--surface);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
   box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
 }
 
 .top .indicator {
   background: var(--accent);
+  box-shadow: var(--gloss-rim);
 }
 
 .top .item {
-  height: 44px;
-  padding: 0 18px 0 15px;
-  color: var(--muted);
+  height: 40px;
+  padding: 0 16px 0 13px;
+  color: #ffffff;
 }
 
 @media (hover: hover) {
-  .top .item:hover {
-    color: var(--fg);
+  .top .item:not(.active):hover {
+    background: rgb(255 255 255 / 0.14);
   }
 }
 
 .top .item.active {
-  color: var(--on-accent);
+  color: var(--ink);
 }
 </style>

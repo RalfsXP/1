@@ -21,7 +21,7 @@
   "auth": {
     "back": "Atpakaļ",
     "loginTitle": "Laipni lūdzam atpakaļ",
-    "loginLead": "Pieslēdzies, lai turpinātu darbu ar Merkis.",
+    "loginLead": "Pieslēdzies, lai turpinātu.",
     "email": "E-pasts",
     "password": "Parole",
     "showPassword": "Rādīt paroli",
@@ -31,7 +31,7 @@
     "errorThrottle": "Pārāk daudz mēģinājumu. Lūdzu, uzgaidi minūti un mēģini vēlreiz.",
     "errorGeneric": "Kaut kas nogāja greizi. Lūdzu, mēģini vēlreiz.",
     "registerTitle": "Izveido savu kontu",
-    "registerLead": "Reģistrējies, lai sāktu lietot Merkis.",
+    "registerLead": "Reģistrējies, lai sāktu.",
     "name": "Vārds",
     "confirmPassword": "Apstiprini paroli",
     "strength": "Drošība",
@@ -40,7 +40,7 @@
     "submitRegister": "Izveidot kontu",
     "submittingRegister": "Izveido kontu…",
     "haveAccount": "Jau ir konts?",
-    "noAccount": "Pirmo reizi Merkis?",
+    "noAccount": "Pirmo reizi šeit?",
     "switchToLogin": "Pieslēgties",
     "switchToRegister": "Reģistrēties"
   },
@@ -154,7 +154,7 @@
   },
   "guide": {
     "title": "Ceļvedis",
-    "lead": "Viss, ko var darīt Merkis, soli pa solim.",
+    "lead": "Viss, ko šeit var darīt, soli pa solim.",
     "contents": "Saturs"
   },
   "settings": {
@@ -170,10 +170,10 @@
     "notify": {
       "title": "Paziņojumi",
       "device": "Šajā ierīcē",
-      "homeScreen": "Lai saņemtu paziņojumus, pievieno Merkis sākuma ekrānam: Kopīgot, tad Pievienot sākuma ekrānam. Atver to no turienes un ieslēdz tos šeit.",
+      "homeScreen": "Lai saņemtu paziņojumus, pievieno šo lietotni sākuma ekrānam: Kopīgot, tad Pievienot sākuma ekrānam. Atver to no turienes un ieslēdz tos šeit.",
       "unsupported": "Šis pārlūks nevar rādīt paziņojumus.",
       "notReady": "Paziņojumi vēl nav pieejami.",
-      "denied": "Paziņojumi Merkis ir bloķēti. Atļauj tos tālruņa iestatījumos sadaļā Paziņojumi.",
+      "denied": "Šīs lietotnes paziņojumi ir bloķēti. Atļauj tos tālruņa iestatījumos sadaļā Paziņojumi.",
       "schedule": "Saņemsi “Labrīt” plkst. 9:00 un vakara pārbaudi plkst. 21:00 (Latvijas laiks).",
       "test": "Nosūtīt testu",
       "testSent": "Nosūtīts",

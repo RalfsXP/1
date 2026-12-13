@@ -83,7 +83,7 @@ const hovered = ref(null)
   display: block;
   width: min(26px, 78%);
   min-width: 4px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--tint);
   transform-origin: bottom;
   transition: background-color 0.2s;
@@ -108,7 +108,7 @@ const hovered = ref(null)
 }
 
 .col.hi .bar {
-  background: var(--accent);
+  background: #ffffff;
 }
 
 .label {

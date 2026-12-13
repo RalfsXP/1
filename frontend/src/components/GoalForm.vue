@@ -328,7 +328,7 @@ async function remove() {
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--r-ctl);
   background: var(--surface-2);
   color: var(--fg);
   font-size: 0.8rem;
@@ -348,7 +348,7 @@ async function remove() {
 }
 
 .day-chip[aria-pressed='true'] {
-  background: var(--lav);
+  background: var(--sky);
   color: var(--ink);
 }
 

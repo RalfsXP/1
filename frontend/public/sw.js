@@ -16,7 +16,7 @@ self.addEventListener('push', (event) => {
   }
 
   event.waitUntil(
-    self.registration.showNotification(data.title || 'mērķis', {
+    self.registration.showNotification(data.title || 'Notification', {
       body: data.body || '',
       tag: data.tag || undefined,
       icon: '/icon-192.png?v=5',

@@ -11,5 +11,5 @@ return [
         'body' => 'Did you finish all of today’s goals?',
     ],
     'test_title' => 'Notifications are on',
-    'test_body' => 'You’ll hear from Merkis at 9:00 and 21:00.',
+    'test_body' => 'You’ll hear from us at 9:00 and 21:00.',
 ];

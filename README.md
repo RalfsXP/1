@@ -1,10 +1,6 @@
 <p align="center">
   <a href="https://merkis.app">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="frontend/public/brand/logo-on-dark.svg">
-      <source media="(prefers-color-scheme: light)" srcset="frontend/public/brand/logo-on-light.svg">
-      <img src="frontend/public/brand/logo-on-light.svg" alt="mērķis" width="240">
-    </picture>
+    <img src="frontend/public/brand/mark.svg" alt="mērķis" width="112">
   </a>
 </p>
 
@@ -12,7 +8,7 @@
 
 <p align="center">
   <a href="https://merkis.app"><img src="https://img.shields.io/badge/live-merkis.app-4c956c?style=flat-square" alt="Live at merkis.app"></a>
-  <img src="https://img.shields.io/badge/version-v2.1-17171c?style=flat-square" alt="Version v2.1">
+  <img src="https://img.shields.io/badge/version-v2.2-7a63f2?style=flat-square" alt="Version v2.2">
   <img src="https://img.shields.io/badge/Vue_3-42b883?style=flat-square&logo=vuedotjs&logoColor=white" alt="Vue 3">
   <img src="https://img.shields.io/badge/Laravel_13-FF2D20?style=flat-square&logo=laravel&logoColor=white" alt="Laravel 13">
   <img src="https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase">

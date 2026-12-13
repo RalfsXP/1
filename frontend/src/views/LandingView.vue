@@ -2,7 +2,6 @@
 import { useRouter } from 'vue-router'
 import AppLogo from '@/components/AppLogo.vue'
 import LanguageSwitch from '@/components/LanguageSwitch.vue'
-import PaperScene from '@/components/PaperScene.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import { withLoader } from '@/lib/loader'
 
@@ -13,7 +12,7 @@ const open = (name) => withLoader(() => router.push({ name }))
 </script>
 
 <template>
-  <div class="page">
+  <div class="landing">
     <header class="top">
       <div class="controls">
         <LanguageSwitch />
@@ -23,7 +22,6 @@ const open = (name) => withLoader(() => router.push({ name }))
 
     <main class="hero">
       <h1 class="brand rise"><AppLogo /><span class="visually-hidden">Merkis</span></h1>
-      <PaperScene class="scene" />
       <div class="actions rise">
         <button type="button" class="btn btn-primary btn-lg" @click="open('register')">{{ $t('landing.signup') }}</button>
         <button type="button" class="btn btn-ghost btn-lg" @click="open('login')">{{ $t('landing.login') }}</button>
@@ -33,10 +31,9 @@ const open = (name) => withLoader(() => router.push({ name }))
 </template>
 
 <style scoped>
-/* Exactly one screen tall: the landing page never scrolls. Controls top right; the logo, the floating
-   paper scene and the sign-up / login buttons form one block, well above the bottom edge so the buttons
-   sit in easy thumb reach without hugging it. */
-.page {
+/* Exactly one screen tall: the landing page never scrolls. Controls top right, the big "m" in the middle of the
+   photo, the sign-up / login buttons in easy thumb reach above the bottom edge. */
+.landing {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 8px;
@@ -59,7 +56,7 @@ const open = (name) => withLoader(() => router.push({ name }))
 
 .hero {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   justify-items: center;
   gap: clamp(16px, 3.5dvh, 36px);
   min-height: 0;
@@ -67,35 +64,25 @@ const open = (name) => withLoader(() => router.push({ name }))
 }
 
 .brand {
+  align-self: center;
   margin: 0;
-  font-size: clamp(2rem, 9vw, 2.6rem);
-}
-
-/* The scene keeps its proportions and shrinks to whatever height is left. */
-.scene {
-  max-width: 380px;
-  max-height: 402px;
+  font-size: clamp(4rem, 21vw, 5.6rem);
 }
 
 .actions {
   display: grid;
   gap: 10px;
   width: min(420px, 100%);
-  animation-delay: 0.5s;
+  animation-delay: 0.12s;
 }
 
 @media (min-width: 640px) {
-  .page {
+  .landing {
     padding: 24px 32px 40px;
   }
 
   .brand {
-    font-size: 3rem;
-  }
-
-  .scene {
-    max-width: 500px;
-    max-height: 530px;
+    font-size: 6.4rem;
   }
 
   .actions {

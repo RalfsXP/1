@@ -213,7 +213,7 @@ const services = computed(() => {
     </header>
 
     <main class="page narrow">
-      <p class="page-sub rise">{{ $t('music.sub') }}</p>
+      <p class="page-sub lead rise">{{ $t('music.sub') }}</p>
 
       <div class="filter rise">
         <span id="music-by" class="filter-label">{{ $t('music.by') }}</span>
@@ -341,6 +341,7 @@ const services = computed(() => {
 /* Its own page outside the app shell: the window scrolls (like the auth page on phones). */
 .music {
   --dock-gap: max(14px, env(safe-area-inset-bottom));
+  position: relative;
   min-height: var(--app-h);
   padding: max(16px, var(--top-inset)) 0 calc(72px + env(safe-area-inset-bottom));
 }
@@ -350,7 +351,7 @@ const services = computed(() => {
   padding-bottom: calc(var(--dock-gap) + 96px);
 }
 
-/* The sticker lockup with "music" instead of "mērķis", centred; theme toggle top right. */
+/* The logo lockup with the word "music", centred; theme toggle top right. */
 .top {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -376,7 +377,12 @@ const services = computed(() => {
 
 .page {
   margin: 0 auto;
-  padding-top: 10px;
+  padding-top: 14px;
+}
+
+.lead {
+  padding: 4px 0 14px;
+  text-align: center;
 }
 
 .filter {
@@ -416,7 +422,7 @@ const services = computed(() => {
   resize: none;
 }
 
-/* Search: ink text on the sticker's colours (lavender, butter dot, a touch of peach) slowly drifting.
+/* Search: ink text on lavender, butter and peach, slowly drifting.
    The gradient is a layer twice as wide that slides (transform only), so nothing repaints the button. */
 .go {
   position: relative;
@@ -424,7 +430,7 @@ const services = computed(() => {
   width: 100%;
   height: 46px;
   overflow: hidden;
-  background: var(--lav);
+  background: var(--gloss), var(--lav);
   color: var(--ink);
   font-size: 0.98rem;
 }
@@ -506,14 +512,15 @@ const services = computed(() => {
   gap: 12px;
   padding: 10px 12px 10px 10px;
   overflow: hidden;
-  border-radius: 24px;
-  background: var(--surface);
+  border-radius: var(--r-card);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
   box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
   transition: background-color 0.3s;
 }
 
 .song.on {
-  background: color-mix(in srgb, var(--lav) var(--wash), var(--surface));
+  background-color: color-mix(in srgb, var(--sky) var(--wash), var(--surface));
 }
 
 .cover {
@@ -522,8 +529,8 @@ const services = computed(() => {
   width: 56px;
   height: 56px;
   overflow: hidden;
-  border-radius: 16px;
-  background: var(--lav);
+  border-radius: var(--r-ctl);
+  background: var(--gloss), var(--lav);
   color: var(--ink);
 }
 
@@ -609,7 +616,7 @@ const services = computed(() => {
 
 @media (hover: hover) {
   .play:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--accent) 86%, var(--bg));
+    background: #ffffff;
   }
 }
 
@@ -619,14 +626,15 @@ const services = computed(() => {
 .more {
   width: 100%;
   height: 46px;
-  background: var(--dock);
+  background: var(--sheen), var(--dock);
+  backdrop-filter: var(--blur);
   box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
   font-size: 0.98rem;
 }
 
 @media (hover: hover) {
   .more:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--dock) 86%, var(--fg));
+    background: var(--sheen), rgb(4 10 20 / 0.66);
   }
 }
 
@@ -719,7 +727,7 @@ const services = computed(() => {
   gap: 12px;
   min-height: 52px;
   padding: 0 18px;
-  border-radius: 18px;
+  border-radius: var(--r-ctl);
   background: var(--surface-2);
   color: var(--fg);
   font-weight: 700;

@@ -25,10 +25,11 @@ import LogoMark from './LogoMark.vue'
   place-content: center;
   justify-items: center;
   gap: 26px;
-  background-color: var(--bg);
+  background: var(--backdrop);
+  backdrop-filter: var(--blur-strong);
 }
 
-/* The sticker wobbles while its dot bounces; three pastel dots pulse underneath. */
+/* The mark rocks while its dot bounces; three pastel dots pulse underneath. */
 .mark {
   width: 88px;
   height: 88px;
@@ -43,12 +44,12 @@ import LogoMark from './LogoMark.vue'
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--lav);
+  background: var(--sky);
   animation: pulse 1.1s var(--ease) infinite;
 }
 
 .dots i:nth-child(2) {
-  background: var(--mint);
+  background: var(--lav);
   animation-delay: 0.15s;
 }
 

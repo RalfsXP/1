@@ -21,7 +21,7 @@
   "auth": {
     "back": "Back",
     "loginTitle": "Welcome back",
-    "loginLead": "Log in to continue to Merkis.",
+    "loginLead": "Log in to continue.",
     "email": "Email",
     "password": "Password",
     "showPassword": "Show password",
@@ -31,7 +31,7 @@
     "errorThrottle": "Too many attempts. Please wait a minute and try again.",
     "errorGeneric": "Something went wrong. Please try again.",
     "registerTitle": "Create your account",
-    "registerLead": "Sign up to start using Merkis.",
+    "registerLead": "Sign up to get started.",
     "name": "Name",
     "confirmPassword": "Confirm password",
     "strength": "Strength",
@@ -40,7 +40,7 @@
     "submitRegister": "Create account",
     "submittingRegister": "Creating account…",
     "haveAccount": "Already have an account?",
-    "noAccount": "New to Merkis?",
+    "noAccount": "New here?",
     "switchToLogin": "Log in",
     "switchToRegister": "Sign up"
   },
@@ -154,7 +154,7 @@
   },
   "guide": {
     "title": "Guide",
-    "lead": "Everything you can do in Merkis, step by step.",
+    "lead": "Everything you can do here, step by step.",
     "contents": "Contents"
   },
   "settings": {
@@ -170,10 +170,10 @@
     "notify": {
       "title": "Notifications",
       "device": "On this device",
-      "homeScreen": "Add Merkis to your Home Screen to get notifications: Share, then Add to Home Screen. Open it from there and switch them on here.",
+      "homeScreen": "Add this app to your Home Screen to get notifications: Share, then Add to Home Screen. Open it from there and switch them on here.",
       "unsupported": "This browser can't show notifications.",
       "notReady": "Notifications aren't available yet.",
-      "denied": "Notifications are blocked for Merkis. Allow them in your phone's Settings, under Notifications.",
+      "denied": "Notifications are blocked for this app. Allow them in your phone's Settings, under Notifications.",
       "schedule": "You’ll get “Good morning” at 9:00 and an evening check-in at 21:00 (Latvian time).",
       "test": "Send a test",
       "testSent": "Sent",

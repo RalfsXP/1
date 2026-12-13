@@ -9,7 +9,7 @@ const version = raw.trim()
 </script>
 
 <template>
-  <span class="version" :class="{ inline }" :title="`Merkis ${version}`">{{ version }}</span>
+  <span class="version" :class="{ inline }">{{ version }}</span>
 </template>
 
 <style scoped>
@@ -19,7 +19,8 @@ const version = raw.trim()
   top: calc(var(--app-h) - max(12px, env(safe-area-inset-bottom)));
   left: max(16px, env(safe-area-inset-left));
   transform: translateY(-100%);
-  z-index: 50;
+  /* Above the photo, under the page: cards scroll over it. */
+  z-index: -1;
   color: var(--muted);
   font-size: 0.72rem;
   font-weight: 700;

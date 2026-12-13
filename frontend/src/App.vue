@@ -6,6 +6,8 @@ import LoadingScreen from '@/components/LoadingScreen.vue'
 
 <template>
   <Analytics />
+  <!-- The photo behind every page (main.css .scenery); pages and their glass move over it. -->
+  <div class="scenery" aria-hidden="true" />
   <RouterView v-slot="{ Component, route }">
     <Transition name="page" mode="out-in">
       <component :is="Component" :key="route.meta.viewKey ?? route.path" />

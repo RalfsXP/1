@@ -34,8 +34,9 @@ const style = computed(() => ({ '--badge': props.color, color: readableOn(props.
   min-width: 0;
   height: 32px;
   padding: 0 13px 0 10px;
-  border-radius: 999px;
-  background: var(--badge);
+  border-radius: var(--r-ctl);
+  background: var(--gloss), var(--badge);
+  box-shadow: var(--gloss-rim);
   font-size: 0.82rem;
   font-weight: 700;
   white-space: nowrap;

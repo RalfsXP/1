@@ -581,6 +581,7 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
 /* Its own page outside the app shell, like /music: the window scrolls. */
 .spotify {
   --dock-gap: max(14px, env(safe-area-inset-bottom));
+  position: relative;
   min-height: var(--app-h);
   padding: max(16px, var(--top-inset)) 0 calc(72px + env(safe-area-inset-bottom));
 }
@@ -616,20 +617,22 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
 
 .page {
   margin: 0 auto;
-  padding-top: 10px;
+  padding-top: 24px;
 }
 
 .note {
   margin: 0;
   padding: 12px 16px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--mint) var(--wash-strong), var(--surface));
+  border-radius: var(--r-ctl);
+  background: var(--glass);
+  background-color: color-mix(in srgb, var(--mint) var(--wash-strong), var(--surface));
+  backdrop-filter: var(--blur);
   font-size: 0.92rem;
   font-weight: 600;
 }
 
 .note.bad {
-  background: color-mix(in srgb, var(--peach) var(--wash-strong), var(--surface));
+  background-color: color-mix(in srgb, var(--peach) var(--wash-strong), var(--surface));
 }
 
 .intro {
@@ -649,8 +652,8 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
   place-items: center;
   width: 56px;
   height: 56px;
-  border-radius: 18px;
-  background: var(--mint);
+  border-radius: var(--r-ctl);
+  background: var(--gloss), var(--mint);
   color: var(--ink);
   transform: rotate(-6deg);
 }
@@ -679,8 +682,9 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
   width: 100%;
   padding: 8px 12px 8px 8px;
   border: 0;
-  border-radius: 20px;
-  background: var(--surface);
+  border-radius: var(--r-ctl);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
   box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
   color: var(--fg);
   font: inherit;
@@ -704,12 +708,28 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
 }
 
 .track.on {
-  background: color-mix(in srgb, var(--mint) var(--wash), var(--surface));
+  background-color: color-mix(in srgb, var(--mint) var(--wash), var(--surface));
 }
 
 /* Long lists: one row per line, tighter than other lists. */
 .tracks {
-  gap: 6px;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--r-card);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
+}
+
+/* Hundreds of rows: one sheet of glass under all of them instead of a blur each. */
+.tracks .row {
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.tracks .row.on {
+  background: color-mix(in srgb, var(--mint) var(--wash-strong), transparent);
 }
 
 .box {
@@ -717,15 +737,15 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
   place-items: center;
   width: 28px;
   height: 28px;
-  border: 2px dashed color-mix(in srgb, var(--fg) 28%, transparent);
+  border: 2px solid color-mix(in srgb, var(--fg) 24%, transparent);
   border-radius: 50%;
-  color: var(--on-accent);
+  color: #ffffff;
   transition: background-color 0.2s, transform 0.25s var(--spring);
 }
 
 .on .box {
   border: 0;
-  background: var(--accent);
+  background: var(--tick);
   animation: pop 0.4s var(--spring);
 }
 
@@ -745,13 +765,13 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
   width: 52px;
   height: 52px;
   overflow: hidden;
-  border-radius: 14px;
-  background: var(--mint);
+  border-radius: var(--r-ctl);
+  background: var(--gloss), var(--mint);
   color: var(--ink);
 }
 
 .cover.liked {
-  background: var(--rose);
+  background: var(--gloss), var(--rose);
 }
 
 .cover.small {
@@ -799,7 +819,7 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
 
 @media (hover: hover) {
   .row:hover:not(.on) {
-    background: color-mix(in srgb, var(--surface-2) 60%, var(--surface));
+    background-color: var(--line);
   }
 }
 
@@ -958,8 +978,9 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
   height: 52px;
   padding: 0 20px 0 8px;
   border: 0;
-  border-radius: 999px;
-  background: var(--surface);
+  border-radius: var(--r-ctl);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
   box-shadow: var(--float-shadow), inset 0 0 0 1px var(--card-edge);
   color: var(--fg);
   font: inherit;
@@ -979,7 +1000,7 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
 }
 
 .sel-opt.confirm {
-  background: var(--tint);
+  background: var(--gloss), var(--tint);
   color: var(--ink);
 }
 
@@ -990,7 +1011,7 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--tint);
+  background: var(--gloss), var(--tint);
   color: var(--ink);
 }
 
@@ -1009,8 +1030,8 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--tint);
-  box-shadow: var(--float-shadow), inset 0 0 0 2px var(--ink);
+  background: var(--gloss), var(--tint);
+  box-shadow: var(--float-shadow), var(--gloss-rim);
   color: var(--ink);
   pointer-events: auto;
   cursor: pointer;
@@ -1081,7 +1102,7 @@ const plural = (n) => t(n === 1 ? 'spotify.song' : 'spotify.songs', { n })
   width: 100%;
   padding: 6px 12px 6px 6px;
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--r-ctl);
   background: var(--surface-2);
   color: var(--fg);
   font: inherit;

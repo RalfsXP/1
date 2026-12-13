@@ -91,7 +91,7 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
       </button>
     </header>
 
-    <!-- Categories: one pill each, the current one is ink. -->
+    <!-- Categories: a row of blocks on the photo, the current one is white. -->
     <nav ref="tabsEl" v-slide-pill="'.tab.active'" class="tabs" :aria-label="$t('nav.goals')">
       <RouterLink
         v-for="tab in GOAL_TABS"
@@ -190,17 +190,15 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
   opacity: 0;
 }
 
-/* One white track (a swipeable row on phones); the ink pill slides to the chosen tab (v-slide-pill). */
+/* Glass blocks on the photo (a swipeable row on phones); the white one slides to the chosen tab (v-slide-pill). */
 .tabs {
   position: relative;
   isolation: isolate;
   display: flex;
-  gap: 2px;
-  padding: 4px;
+  gap: 6px;
+  margin: 0 -16px;
+  padding: 0 16px;
   overflow-x: auto;
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
   scrollbar-width: none;
 }
 
@@ -213,8 +211,9 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
   top: 0;
   left: 0;
   z-index: -1;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--accent);
+  box-shadow: var(--gloss-rim);
   transition: transform 0.5s var(--spring), width 0.5s var(--spring);
 }
 
@@ -223,10 +222,13 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
   flex-shrink: 0;
   align-items: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 16px 0 5px;
-  border-radius: 999px;
-  color: var(--fg);
+  height: 46px;
+  padding: 0 14px 0 7px;
+  border-radius: var(--r-ctl);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
+  color: #ffffff;
   font-size: 0.92rem;
   font-weight: 700;
   text-decoration: none;
@@ -240,10 +242,10 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
 .tab-icon {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--tint);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--gloss), var(--tint);
   color: var(--ink);
 }
 
@@ -253,23 +255,21 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
 }
 
 .tab.active {
-  color: var(--on-accent);
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  color: var(--ink);
 }
 
-/* The period card takes its category's pastel as a soft wash. */
+/* The period card: white, its category's colour in the progress bar. */
 .period-card {
   display: grid;
   gap: 16px;
   padding: 10px 10px 18px;
-  background: color-mix(in srgb, var(--tint) var(--wash-strong), var(--surface));
 }
 
 .period-card:not(:has(.period-nav)) {
   padding: 18px;
-}
-
-.period-card .icon-btn.bare {
-  background: var(--wash-fill);
 }
 
 .period-nav {
@@ -309,14 +309,14 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
   padding: 0 10px;
 }
 
-.period-meter :deep(.track) {
-  background: var(--wash-fill);
+.period-meter :deep(.fill) {
+  background: var(--gloss), var(--tint);
 }
 
 .current {
   padding: 2px 8px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: none;
   color: var(--link);
   font-size: 0.82rem;
@@ -355,6 +355,8 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
   .tabs {
     align-self: start;
     justify-self: start;
+    margin: 0;
+    padding: 0;
   }
 }
 </style>

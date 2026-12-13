@@ -69,29 +69,42 @@ const ticked = computed(() => props.occurrence.done && justTicked(props.occurren
       </span>
     </button>
 
-    <span class="tile" :style="{ background: badge.color, color: readableOn(badge.color) }" aria-hidden="true">
+    <span class="tile" :style="{ background: `var(--gloss), ${badge.color}`, color: readableOn(badge.color) }" aria-hidden="true">
       <component :is="GOAL_ICONS[badge.icon] ?? GOAL_ICONS.flag" />
     </span>
   </li>
 </template>
 
 <style scoped>
-/* A white row; done rows take on a wash of their badge colour. */
+/* A glass row with its badge colour on the left edge; done rows fade. */
 .item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 2px;
-  min-height: 72px;
-  padding: 6px 12px 6px 6px;
-  border-radius: 24px;
-  background: var(--surface);
+  min-height: 66px;
+  padding: 4px 12px 4px 6px;
+  border-radius: var(--r-card);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
   box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
   transition: background-color 0.35s var(--ease), box-shadow 0.35s var(--ease), transform 0.25s var(--spring);
 }
 
+.item::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: 0;
+  width: 4px;
+  border-radius: 0 3px 3px 0;
+  background: var(--tint);
+}
+
 .item.done {
-  background: color-mix(in srgb, var(--tint) var(--wash), var(--surface));
-  box-shadow: none;
+  background: rgb(var(--glass-rgb) / 0.3);
+  box-shadow: inset 0 0 0 1px var(--card-edge);
 }
 
 /* Touch: the row is one press target; a hold fills the box, then edit opens. */
@@ -110,8 +123,8 @@ const ticked = computed(() => props.occurrence.done && justTicked(props.occurren
 
 @keyframes hold-fill {
   to {
-    border-color: var(--accent);
-    box-shadow: inset 0 0 0 14px var(--accent);
+    border-color: var(--tick);
+    box-shadow: inset 0 0 0 14px var(--tick);
   }
 }
 
@@ -130,11 +143,11 @@ const ticked = computed(() => props.occurrence.done && justTicked(props.occurren
 .box {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 2px dashed color-mix(in srgb, var(--fg) 28%, transparent);
+  width: 28px;
+  height: 28px;
+  border: 2px solid color-mix(in srgb, var(--fg) 60%, transparent);
   border-radius: 50%;
-  color: var(--on-accent);
+  color: #ffffff;
   transition: border-color 0.2s, background-color 0.25s var(--ease), transform 0.25s var(--spring);
 }
 
@@ -149,10 +162,10 @@ const ticked = computed(() => props.occurrence.done && justTicked(props.occurren
   transform: scale(0.85);
 }
 
-/* Ticked: the box pops into an ink disc and the check draws itself. */
+/* Ticked: the box pops into a blue disc and the check draws itself. */
 .done .box {
   border: 0;
-  background: var(--accent);
+  background: var(--tick);
 }
 
 .ticked .box {
@@ -184,7 +197,7 @@ const ticked = computed(() => props.occurrence.done && justTicked(props.occurren
 .body:focus-visible {
   outline: 2px solid var(--link);
   outline-offset: -2px;
-  border-radius: 14px;
+  border-radius: var(--r-ctl);
 }
 
 .body {
@@ -254,19 +267,22 @@ const ticked = computed(() => props.occurrence.done && justTicked(props.occurren
   white-space: nowrap;
 }
 
-/* The badge: a pastel tile with its icon. */
+/* The badge: a coloured tile with its icon. */
 .tile {
+  position: relative;
+  box-shadow: var(--gloss-rim);
   display: grid;
   place-items: center;
   flex-shrink: 0;
   width: 40px;
   height: 40px;
-  border-radius: 14px;
+  border-radius: var(--r-ctl);
   transition: transform 0.3s var(--spring);
 }
 
 .done .tile {
-  transform: rotate(-8deg) scale(0.92);
+  opacity: 0.6;
+  transform: scale(0.92);
 }
 
 .tile svg {
