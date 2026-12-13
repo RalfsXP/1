@@ -8,6 +8,19 @@
     <link rel="icon" href="/favicon.ico?v=9" sizes="48x48">
     <!-- Home-screen icon (iPhone "Add to Home Screen", Android/Chrome install). -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9">
+    <!-- What iOS shows before the page exists. Read only when the app is added to the Home Screen. -->
+    <link rel="apple-touch-startup-image" href="/splash/390x844-light.png?v=1" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+    <link rel="apple-touch-startup-image" href="/splash/390x844-dark.png?v=1" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+    <link rel="apple-touch-startup-image" href="/splash/393x852-light.png?v=1" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+    <link rel="apple-touch-startup-image" href="/splash/393x852-dark.png?v=1" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+    <link rel="apple-touch-startup-image" href="/splash/402x874-light.png?v=1" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+    <link rel="apple-touch-startup-image" href="/splash/402x874-dark.png?v=1" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+    <link rel="apple-touch-startup-image" href="/splash/420x912-light.png?v=1" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+    <link rel="apple-touch-startup-image" href="/splash/420x912-dark.png?v=1" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+    <link rel="apple-touch-startup-image" href="/splash/430x932-light.png?v=1" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+    <link rel="apple-touch-startup-image" href="/splash/430x932-dark.png?v=1" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+    <link rel="apple-touch-startup-image" href="/splash/440x956-light.png?v=1" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+    <link rel="apple-touch-startup-image" href="/splash/440x956-dark.png?v=1" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
     <link rel="manifest" href="/site.webmanifest?v=9">
     <!-- Opened from the Home Screen: a full-screen app; the page draws under the status bar /
          Dynamic Island (layouts pad with env(safe-area-inset-*)), so the menu reaches the top. -->
@@ -40,18 +53,77 @@
         }
       })()
     </script>
-    <!-- First paint, before any CSS or script: her face on the sky (App.vue shows the same until the first page is ready). -->
+    <!-- The opening animation: the meadow, she pops up from behind the hill and waves, the name lands. All inline, so it shows
+         before any CSS or script; lib/boot.js takes it away. The iPhone launch images above are its first, empty frame, drawn
+         from this very markup by scripts/build-splash.mjs: run that after changing the scene. -->
     <style>
       html{background:#fff}html[data-theme=dark]{background:#161c14}body{margin:0}
-      .boot{position:fixed;top:0;right:0;left:0;z-index:200;display:grid;place-items:center;height:100vh;height:100lvh;background:#4b7b89}
-      html[data-theme=dark] .boot{background:#13242e}
-      .boot img{width:112px;height:112px;border-radius:50%;animation:boot 1.1s ease-in-out infinite alternate}
-      @keyframes boot{from{transform:translateY(5px)}to{transform:translateY(-9px)}}
-      @media (prefers-reduced-motion:reduce){.boot img{animation:none}}
+      #boot{--sky1:#4b7b89;--sky2:#82aaa6;--sky3:#cbdcae;--far:#a9c29a;--hi:#a9bd4c;--mid:#74963f;--lo:#557c33;--g1:#7fa548;--g2:#4a7030;--l1:#5f9350;--l2:#2f6238;--cl:#fff;--win:#7fa5ae;--stars:0;
+        --girl:min(84vw,380px);position:fixed;top:0;right:0;left:0;z-index:200;height:100vh;height:100lvh;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2) 55%,var(--sky3) 82%);font-family:ui-rounded,'SF Pro Rounded',system-ui,-apple-system,sans-serif}
+      html[data-theme=dark] #boot{--sky1:#13242e;--sky2:#22424a;--sky3:#4a6b58;--far:#2f5046;--hi:#55702f;--mid:#385628;--lo:#29431f;--g1:#3c5a28;--g2:#22391a;--l1:#35603a;--l2:#1b3b25;--cl:#5b7c80;--win:#ffd772;--stars:1}
+      #boot svg{position:absolute;bottom:0;left:50%;width:2340px;height:380px;margin-left:-1170px;overflow:visible}
+      #boot .girl{position:absolute;bottom:118px;left:50%;width:var(--girl);aspect-ratio:800/780;margin-left:calc(var(--girl)*-.53);transform:translateY(112%)}
+      #boot .girl img{position:absolute;top:0;left:0;width:100%;height:100%}
+      #boot .arm{transform-origin:19% 100%}
+      #boot .name{position:absolute;right:0;bottom:calc(142px + var(--girl)*.975);left:0;margin:0;color:#fff;font-size:54px;font-weight:800;line-height:1;letter-spacing:-.02em;text-align:center;text-shadow:0 3px 14px rgb(16 40 48/.35)}
+      #boot .name span{display:inline-block;opacity:0}
+      #boot .dots{position:absolute;right:0;bottom:52px;left:0;display:flex;justify-content:center;gap:9px;opacity:0;animation:b-in .3s 3.2s forwards}
+      #boot .dots i{width:10px;height:10px;border-radius:50%;background:#fff;animation:b-dot .5s ease-in-out infinite alternate}
+      #boot .dots i:nth-child(2){animation-delay:.16s}#boot .dots i:nth-child(3){animation-delay:.32s}
+      #boot .c1{animation:b-drift 9s ease-out forwards}#boot .c2{animation:b-drift 11s ease-out forwards}
+      #boot.go .girl{animation:b-up .8s .05s cubic-bezier(.34,1.45,.64,1) forwards}
+      #boot.go .arm{animation:b-wave 2.4s .55s ease-in-out infinite}
+      #boot.go .name span{animation:b-letter .5s cubic-bezier(.34,1.7,.64,1) forwards;animation-delay:calc(.6s + var(--i)*.06s)}
+      #boot.out{pointer-events:none;opacity:0;transition:opacity .3s .2s}
+      #boot.out .girl{transform:translateY(112%);animation:b-down .32s cubic-bezier(.5,0,.9,.5) forwards}
+      #boot.out .name{transform:translateY(-40px);opacity:0;transition:transform .3s ease-in,opacity .22s}
+      @keyframes b-up{from{transform:translateY(112%)}to{transform:none}}
+      @keyframes b-down{from{transform:none}to{transform:translateY(112%)}}
+      @keyframes b-wave{0%,62%,to{transform:none}10%,30%,50%{transform:rotate(-6deg)}20%,40%{transform:rotate(5deg)}}
+      @keyframes b-letter{from{opacity:0;transform:translateY(34px) scale(.5) rotate(-10deg)}to{opacity:1;transform:none}}
+      @keyframes b-drift{from{transform:none}to{transform:translateX(22px)}}
+      @keyframes b-dot{to{transform:translateY(-9px)}}
+      @keyframes b-in{to{opacity:1}}
+      @media (prefers-reduced-motion:reduce){#boot *{animation:none!important;transition:none!important}#boot.go .girl{transform:none}#boot.go .name span{opacity:1}}
     </style>
   </head>
   <body>
-    <div id="app"><div class="boot"><img src="/brand/logo.webp" alt="" width="112" height="112"></div></div>
+    <div id="boot" aria-hidden="true">
+      <svg viewBox="0 0 1600 260" data-splash>
+        <defs>
+          <radialGradient id="b-hill" cx=".42" cy=".08" r=".95"><stop offset="0" style="stop-color:var(--hi)"/><stop offset=".42" style="stop-color:var(--mid)"/><stop offset="1" style="stop-color:var(--lo)"/></radialGradient>
+          <linearGradient id="b-ground" x2="0" y2="1"><stop offset="0" style="stop-color:var(--g1)"/><stop offset=".6" style="stop-color:var(--g2)"/></linearGradient>
+          <linearGradient id="b-leaf" x2="1" y2=".4"><stop offset="0" style="stop-color:var(--l1)"/><stop offset="1" style="stop-color:var(--l2)"/></linearGradient>
+          <g id="b-pine"><rect x="-2.5" y="-8" width="5" height="10" rx="2" fill="#7a5233"/><path d="M0-30 15-8Q0-2-15-8ZM0-42 12-21Q0-15-12-21ZM0-52 8.5-34Q0-29-8.5-34Z" style="fill:url(#b-leaf);stroke:url(#b-leaf);stroke-width:3;stroke-linejoin:round"/></g>
+          <g id="b-cloud" style="fill:var(--cl)"><circle r="13"/><circle cx="17" cy="-8" r="18"/><circle cx="37" cy="-2" r="14"/><rect x="-13" y="-3" width="64" height="16" rx="8"/></g>
+        </defs>
+        <g style="opacity:var(--stars)" fill="#fff"><circle cx="700" cy="-230" r="1.5"/><circle cx="748" cy="-170" r="1"/><circle cx="820" cy="-250" r="1.2"/><circle cx="872" cy="-196" r="1.6"/><circle cx="912" cy="-256" r="1"/><circle cx="690" cy="-128" r="1"/><circle cx="905" cy="-110" r="1.2"/><circle cx="480" cy="-160" r="1.5"/><circle cx="1150" cy="-190" r="1.5"/></g>
+        <g class="c1"><use href="#b-cloud" x="690" y="-150"/><use href="#b-cloud" x="430" y="-20"/></g>
+        <g class="c2"><use href="#b-cloud" x="872" y="-196"/><use href="#b-cloud" x="1140" y="-50"/></g>
+        <path d="M0 120Q220 50 430 96T800 74T1210 92T1600 66V260H0Z" style="fill:var(--far)"/>
+        <use href="#b-pine" transform="translate(690 88)"/><use href="#b-pine" transform="translate(712 82) scale(1.25)"/><use href="#b-pine" transform="translate(888 92) scale(1.15)"/><use href="#b-pine" transform="translate(914 90) scale(.85)"/>
+        <use href="#b-pine" transform="translate(420 94) scale(1.2)"/><use href="#b-pine" transform="translate(1130 90) scale(1.2)"/><use href="#b-pine" transform="translate(1160 88) scale(.9)"/>
+        <g style="fill:url(#b-hill)"><ellipse cx="280" cy="300" rx="300" ry="208"/><ellipse cx="1320" cy="300" rx="310" ry="214"/><ellipse cx="934" cy="270" rx="150" ry="184"/><ellipse cx="676" cy="274" rx="160" ry="194"/></g>
+      </svg>
+      <div class="girl"><img src="/character/wave-body.webp" alt="" width="800" height="780"><img class="arm" src="/character/wave-arm.webp" alt="" width="800" height="780"></div>
+      <svg viewBox="0 0 1600 260" data-splash>
+        <path d="M0 160Q210 122 470 148T800 146T1200 142T1600 152V260H0Z" style="fill:url(#b-ground)"/>
+        <g style="fill:none;stroke:var(--g1);stroke-width:2.4;stroke-linecap:round"><path d="M696 160q-2-9-8-13m8 13q0-10 1-16m-1 16q3-8 9-11M846 162q-2-9-8-13m8 13q0-10 1-16m-1 16q3-8 9-11M910 166q-2-9-8-13m8 13q0-10 1-16m-1 16q3-8 9-11"/></g>
+        <g fill="#fff"><circle cx="722" cy="168" r="2.8"/><circle cx="880" cy="172" r="2.8"/><circle cx="760" cy="182" r="2.2"/></g><g fill="#ffd98a"><circle cx="738" cy="176" r="2.4"/><circle cx="898" cy="180" r="2.4"/><circle cx="820" cy="176" r="2.2"/></g>
+      </svg>
+      <p class="name"><span style="--i:0">M</span><span style="--i:1">e</span><span style="--i:2">r</span><span style="--i:3">k</span><span style="--i:4">i</span><span style="--i:5">s</span></p>
+      <div class="dots"><i></i><i></i><i></i></div>
+    </div>
+    <script>
+      // Starts once both pictures are decoded, so she never pops up half loaded. Resolves with the time it started.
+      window.bootPlaying = Promise.all(
+        Array.from(document.querySelectorAll('#boot img'), function (img) { return img.decode().catch(function () {}) })
+      ).then(function () {
+        document.getElementById('boot').classList.add('go')
+        return performance.now()
+      })
+    </script>
+    <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

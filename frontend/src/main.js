@@ -2,6 +2,7 @@ import './assets/main.css'
 
 import { createApp } from 'vue'
 import App from './App.vue'
+import { endBoot } from './lib/boot'
 import { registerWorker } from './lib/push'
 import { syncThemeColor } from './lib/theme'
 import { t } from './lib/i18n'
@@ -34,6 +35,9 @@ const app = createApp(App)
 // `$t('key')` in templates; reactive to language changes.
 app.config.globalProperties.$t = t
 app.use(router).mount('#app')
+
+// The opening animation (index.html) makes way once the first page has its code and data.
+endBoot(router.isReady())
 
 // Mobile browser chrome takes the colour of the sky.
 syncThemeColor()

@@ -21,6 +21,7 @@ Request flow: browser → merkis.app → `frontend/vercel.json` rewrites `/api/*
 References: Nixtio's "Kids Task Planner" shots on Dribbble (25290173, 25038903) + the owner's own character art. Every older design and its rules are gone — don't bring them back from git history.
 - **The character** (`BuddyFigure.vue`): poses `smile` / `wave` (arm = separate layer, rotates at the elbow), blinks (SVG lids over the eyes), breathes, pops up from behind the hill, waves + hops when a goal is ticked (`cheer` in lib/buddy.js, driven by `tickCount` in lib/goals.js). She talks in a `SpeechBubble` — all lines in lang `buddy.*`. She is on landing, login/sign up (text follows the form: hello / one moment / try again), at the top of every page, peeking over every BottomSheet, and above the menu for a cheer when the page is scrolled. She is also the logo (`LogoMark.vue` = round portrait) and every icon.
 - Art source: `frontend/scripts/character.webp` → `scripts/build-character.mjs` cuts the layers (one 800 × 780 canvas, neck in the same spot) and draws favicon, Home Screen icons, brand/logo, email/logo. Regenerate, never hand-edit; bump `?v=` (index.html, manifest, sw.js — now 9) when icons change.
+- **Opening**: `#boot` in index.html, at least 1.8 s (a tap skips it), stays until the first page has its data; the page mounts as it leaves so its own entrance is seen. Launch images (`public/splash`, one per iPhone size × light/dark, following the phone's theme) are its first frame: after changing the scene run `scripts/build-splash.mjs` and bump their `?v=`. iOS reads them only when the app is added to the Home Screen.
 - **Scene** (`MeadowScene.vue`): inline SVG sky, clouds, hills, trees, house; colours are tokens, dark theme = night with stars, moon and lit windows. Default slot stands behind the front hill, `over` is in front.
 - **Page** = `ScenePage.vue`: sticky scene with title, character and what she says; the white sheet scrolls over it. Props title, sub, say, tall (Home), greet, wide; slots corner, title, hero.
 - **Tickets** (`.ticket` in main.css): goals are solid in their badge colour with the time left on the stub, done = pale; events are light with the date on a solid stub. Notches = CSS mask. `oklch(from …)` darkens any picked colour enough for white text.
@@ -30,10 +31,10 @@ References: Nixtio's "Kids Task Planner" shots on Dribbble (25290173, 25038903) 
 ## Map
 ```
 frontend/
-  index.html          theme before first paint; .standalone + viewport-fit=cover when opened from the Home Screen; .boot = her face on the sky until the first page is ready (App.vue repeats it)
+  index.html          theme before first paint; .standalone + viewport-fit=cover when opened from the Home Screen; #boot = the opening animation, all inline (meadow → she pops up and waves → name), ended by lib/boot.js
   vercel.json         /api + /sanctum proxy to the backend, SPA fallback
-  public/             character/*.webp (layers), brand/, email/logo.png, icons, site.webmanifest, sw.js (push + notificationclick only, no caching on purpose)
-  src/App.vue         status strip (opaque sky behind the clock), RouterView, boot
+  public/             character/*.webp (layers), splash/ (iPhone launch images), brand/, email/logo.png, icons, site.webmanifest, sw.js (push + notificationclick only, no caching on purpose)
+  src/App.vue         status strip (opaque sky behind the clock), RouterView (waits for `started` from lib/boot.js)
   src/router.js       / · /login + /register (AuthView, shared viewKey) · AppShell: /home /calendar /goals/:period(daily|weekly|monthly|yearly|custom)?date= /events /settings · anything else → /
   src/lib/            api (axios; 401/419 → 'merkis:signed-out'), auth, i18n, theme, push, nav (NAV + signOut), editor (the one goal/event form + useAdd), form (useSaveForm), goals + events (stores),
                       periods (dates, occurrences; mirrors Goal::occursOn), timeLeft (shared clock, todayISO, stub value/unit), prime (data before the first page), press (tap/hold), input (touchUI, hold hint), motion (expandIn/collapseOut, useSwipe), buddy (cheer, hello), icons (⇄ backend/config/goals.php)
@@ -105,6 +106,6 @@ APP_KEY, APP_ENV=production, APP_DEBUG=false, APP_NAME, APP_URL, FRONTEND_URL=ht
 Learning hosting — give click-by-click steps for dashboards. Commits and pushes himself. After backend changes: `php artisan test`; after frontend changes: a build — unless he says he'll test himself.
 
 ## Changelog
-- **v3.0** — everything visual rebuilt from zero: meadow scene, the animated character with speech bubbles, ticket-style goals and events, floating menu with a + button, new logo + icons from the character. /music and /spotify removed (frontend only; the music API is still there), design-options/ deleted. Not built or tested by Claude at the owner's request.
+- **v3.0** — everything visual rebuilt from zero: meadow scene, the animated character with speech bubbles, ticket-style goals and events, floating menu with a + button, new logo + icons from the character. /music and /spotify removed (frontend only; the music API is still there), design-options/ deleted. Opening animation + iPhone launch images. Not built or tested by Claude at the owner's request.
 - **v2.3** — (never committed on its own) Site health, Whiteboards and Guide removed, forms moved into AppShell (lib/editor.js), data loaded before the first page (lib/prime.js).
 - **v0–v2.2** — see git history.

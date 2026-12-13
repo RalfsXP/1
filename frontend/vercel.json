@@ -1,4 +1,10 @@
 {
+  "headers": [
+    {
+      "source": "/character/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }]
+    }
+  ],
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://planner-api-ralfs.vercel.app/api/:path*" },
     { "source": "/sanctum/:path*", "destination": "https://planner-api-ralfs.vercel.app/sanctum/:path*" },
