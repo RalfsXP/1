@@ -1,8 +1,9 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
+import BuddyFigure from '@/components/BuddyFigure.vue'
 
-// Slides up from the bottom on phones, a centred dialog on wider screens.
+// Slides up from the bottom on phones, a centred dialog on wider screens. The character peeks over its top edge.
 const props = defineProps({
   open: { type: Boolean, default: false },
   title: { type: String, default: '' },
@@ -73,7 +74,7 @@ function onDragEnd() {
     const el = sheet.value
     el.classList.remove('dragging')
     el.style.transition = `transform ${speed > 1 ? 0.2 : 0.3}s cubic-bezier(0.4, 0, 1, 1)`
-    el.style.transform = 'translateY(105%)'
+    el.style.transform = 'translateY(calc(100% + 80px))'
     emit('close')
     return
   }
@@ -123,6 +124,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
           :aria-labelledby="titleId"
           tabindex="-1"
         >
+          <div class="peek"><BuddyFigure /></div>
           <div
             class="drag-zone"
             @touchstart.passive="onDragStart"
@@ -133,7 +135,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
             <span class="grabber" aria-hidden="true" />
             <header class="sheet-head">
               <h2 :id="titleId">{{ title }}</h2>
-              <button type="button" class="icon-btn bare" :aria-label="$t('nav.close')" @click="emit('close')">
+              <button type="button" class="icon-btn" :aria-label="$t('nav.close')" @click="emit('close')">
                 <XMarkIcon aria-hidden="true" />
               </button>
             </header>
@@ -153,33 +155,46 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
   top: 0;
   right: 0;
   left: 0;
-  height: var(--app-h);
   z-index: 100;
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  height: var(--app-h);
   background: var(--backdrop);
+}
+
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(var(--app-h) - var(--top-inset) - 84px);
+  border-radius: 34px 34px 0 0;
+  background: var(--sheet);
+  color: var(--fg);
 }
 
 .sheet:focus {
   outline: none;
 }
 
-/* A sheet of glass that slides up over the dimmed page. */
-.sheet {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-height: calc(var(--app-h) * 0.92);
-  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-  background: var(--glass-strong);
-  backdrop-filter: var(--blur-strong);
-  box-shadow: var(--rim), 0 -16px 50px rgb(4 10 20 / 0.3), inset 0 0 0 1px var(--card-edge);
-  color: var(--fg);
+.sheet:not(.dragging) {
+  transition: transform 0.35s var(--sheet-ease);
 }
 
-.sheet:not(.dragging) {
-  transition: transform 0.4s var(--sheet-ease);
+/* Her head down to the cheeks; the rest is behind the sheet. */
+.peek {
+  position: absolute;
+  right: 18px;
+  bottom: 100%;
+  width: 136px;
+  height: 72px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.peek > .buddy {
+  animation-delay: 0.2s;
 }
 
 .drag-zone {
@@ -190,11 +205,11 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
 
 .grabber {
   align-self: center;
-  width: 42px;
+  width: 44px;
   height: 5px;
-  margin-top: 9px;
+  margin-top: 10px;
   border-radius: 3px;
-  background: var(--line);
+  background: var(--soft-2);
 }
 
 .sheet-head {
@@ -202,48 +217,33 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px 6px 22px;
+  padding: 6px 14px 8px 22px;
 }
 
 h2 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.75rem;
+  font-size: 1.4rem;
   font-weight: 800;
-  letter-spacing: -0.04em;
-}
-
-.sheet-head .icon-btn {
-  width: 38px;
-  height: 38px;
-}
-
-.sheet-head .icon-btn svg {
-  width: 18px;
-  height: 18px;
-  stroke-width: 2.2;
+  letter-spacing: -0.015em;
 }
 
 .sheet-body {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 10px 22px max(24px, calc(env(safe-area-inset-bottom) + 12px));
+  padding: 8px 18px max(22px, calc(env(safe-area-inset-bottom) + 12px));
 }
 
-.sheet-enter-active {
-  transition: background-color 0.3s ease;
-}
-
+.sheet-enter-active,
 .sheet-leave-active {
-  transition: background-color 0.3s ease;
+  transition: background-color 0.25s ease;
 }
 
 .sheet-enter-active .sheet {
-  transition: transform 0.5s var(--sheet-ease), opacity 0.2s ease;
+  transition: transform 0.42s var(--sheet-ease);
 }
 
 .sheet-leave-active .sheet {
-  transition: transform 0.25s ease-in, opacity 0.2s ease;
+  transition: transform 0.24s ease-in;
 }
 
 .sheet-enter-from,
@@ -251,21 +251,22 @@ h2 {
   background-color: transparent;
 }
 
+/* Further than its own height, so her head is off screen too. */
 .sheet-enter-from .sheet,
 .sheet-leave-to .sheet {
-  transform: translateY(100%);
+  transform: translateY(calc(100% + 80px));
 }
 
 @media (min-width: 640px) {
   .sheet-root {
     align-items: center;
-    padding: 24px;
+    padding: 84px 24px 24px;
   }
 
   .sheet {
-    width: min(540px, 100%);
-    max-height: min(calc(var(--app-h) * 0.88), 840px);
-    border-radius: var(--r-sheet);
+    width: min(520px, 100%);
+    max-height: 100%;
+    border-radius: 34px;
   }
 
   .grabber {
@@ -273,16 +274,21 @@ h2 {
   }
 
   .sheet-head {
-    padding-top: 20px;
+    padding: 18px 16px 8px 26px;
   }
 
-  .sheet-enter-active .sheet {
-    transition: transform 0.45s var(--spring), opacity 0.25s ease;
+  .sheet-body {
+    padding: 8px 26px 26px;
+  }
+
+  .sheet-enter-active .sheet,
+  .sheet-leave-active .sheet {
+    transition: transform 0.35s var(--ease), opacity 0.2s;
   }
 
   .sheet-enter-from .sheet,
   .sheet-leave-to .sheet {
-    transform: translateY(24px) scale(0.94);
+    transform: translateY(40px) scale(0.97);
     opacity: 0;
   }
 }

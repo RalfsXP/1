@@ -1,7 +1,7 @@
 <script setup>
 import { FlagIcon } from '@heroicons/vue/20/solid'
 
-// Heroicons render aria-hidden by default: undo it so screen readers hear the priority,
+// Heroicons are aria-hidden by default: undo it so screen readers hear the priority,
 // unless the flag sits next to its own text (`decorative`).
 defineProps({
   priority: { type: String, required: true },
@@ -19,9 +19,6 @@ defineProps({
   flex-shrink: 0;
   width: 16px;
   height: 16px;
-}
-
-.low {
   color: var(--flag-low);
 }
 

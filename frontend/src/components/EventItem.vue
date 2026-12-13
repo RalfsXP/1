@@ -1,31 +1,27 @@
 <script setup>
 import { computed } from 'vue'
-import { countdown, dayUnit, daysUntil, eventBadge } from '@/lib/events'
-import { readableOn } from '@/lib/goals'
+import { editEvent } from '@/lib/editor'
+import { countdown, daysUntil, eventBadge } from '@/lib/events'
 import { t } from '@/lib/i18n'
 import { GOAL_ICONS } from '@/lib/icons'
-import { dayMonth, weekdayName } from '@/lib/periods'
+import { parseISO, weekdayName } from '@/lib/periods'
 import { todayISO } from '@/lib/timeLeft'
 
-/*
- * One event occurrence: badge, title, when (+ how often) and the countdown to it.
- * The whole row opens the event for editing (there's nothing to tick off).
- */
+// One event occurrence as a light ticket with the date on its stub. Pressing it opens the event's form.
 const props = defineProps({
   occurrence: { type: Object, required: true },
-  // In the calendar's day panel the date is already the heading: no countdown pill there.
+  // In the calendar's day panel the date is already the heading: the stub shows the time, and there's no countdown.
   compact: { type: Boolean, default: false },
 })
-const emit = defineEmits(['edit'])
 
 const ev = computed(() => props.occurrence.event)
 const badge = computed(() => eventBadge(ev.value))
+const date = computed(() => parseISO(props.occurrence.date))
 const days = computed(() => daysUntil(props.occurrence.date, todayISO.value))
 const when = computed(() =>
   [
-    props.compact ? null : `${weekdayName(props.occurrence.date)}, ${dayMonth(props.occurrence.date, true)}`,
-    ev.value.time ?? (props.compact ? t('events.allDay') : null),
-    ev.value.repeat ? t(`periods.every.${ev.value.repeat}`) : null,
+    props.compact ? null : `${weekdayName(props.occurrence.date, true)}${ev.value.time ? ` ${ev.value.time}` : ''}`,
+    ev.value.repeat ? t(`periods.every.${ev.value.repeat}`) : props.compact ? t('events.once') : null,
   ]
     .filter(Boolean)
     .join(' · '),
@@ -33,162 +29,114 @@ const when = computed(() =>
 </script>
 
 <template>
-  <li class="item" :class="{ past: days < 0 }">
-    <button type="button" class="row" @click="emit('edit', occurrence)">
-      <span class="badge" :style="{ background: `var(--gloss), ${badge.color}`, color: readableOn(badge.color) }" aria-hidden="true">
-        <component :is="GOAL_ICONS[badge.icon] ?? GOAL_ICONS.calendar" />
-      </span>
+  <li>
+    <button type="button" class="ticket event" :class="{ past: days < 0 }" :style="{ '--c': badge.color }" @click="editEvent(occurrence)">
+      <span class="icon"><component :is="GOAL_ICONS[badge.icon] ?? GOAL_ICONS.calendar" aria-hidden="true" /></span>
       <span class="body">
         <span class="title">{{ ev.title }}</span>
-        <span class="meta">{{ when }}</span>
+        <span class="when">{{ when }}</span>
+        <span v-if="!compact" class="until" :class="{ soon: days >= 0 && days <= 2 }">{{ countdown(occurrence.date, todayISO) }}</span>
       </span>
-      <!-- Today / tomorrow / the day after: a word pill. Further out: the number of days, big. -->
-      <template v-if="!compact">
-        <span v-if="days >= 0 && days <= 2" class="pill" :class="{ today: days === 0 }">{{ countdown(occurrence.date, todayISO) }}</span>
-        <span v-else-if="days > 2" class="count" :class="{ soon: days <= 7 }" :aria-label="countdown(occurrence.date, todayISO)">
-          <span class="num">{{ days }}</span>
-          <span class="unit">{{ dayUnit(days) }}</span>
-        </span>
-        <span v-else class="ago">{{ countdown(occurrence.date, todayISO) }}</span>
-      </template>
+      <span class="ticket-stub">
+        <span v-if="compact" class="time num">{{ ev.time ?? $t('events.allDay') }}</span>
+        <template v-else>
+          <strong class="num">{{ date.getDate() }}</strong>
+          <span>{{ $t('common.monthsShort')[date.getMonth()] }}</span>
+        </template>
+      </span>
     </button>
   </li>
 </template>
 
 <style scoped>
-.item {
-  border-radius: var(--r-card);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
-  transition: transform 0.25s var(--spring);
-}
-
-.item:active {
-  transform: scale(0.98);
-}
-
-.item.past {
-  background: rgb(var(--glass-rgb) / 0.3);
-  box-shadow: inset 0 0 0 1.5px var(--line);
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 72px;
-  padding: 12px 16px 12px 12px;
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
+.event {
+  /* Light body, the stub in full colour: an event is a date to look forward to, not a task to tick. */
+  background: linear-gradient(to left, var(--ticket) var(--stub), color-mix(in srgb, var(--c) 17%, var(--sheet)) var(--stub));
   color: var(--fg);
-  text-align: left;
-  cursor: pointer;
+  transition: transform 0.3s var(--spring);
 }
 
-.row:focus-visible {
-  outline: 2px solid var(--link);
-  outline-offset: -2px;
+.event:active {
+  transform: scale(0.97);
 }
 
-.badge {
-  position: relative;
-  box-shadow: var(--gloss-rim);
+.icon {
   display: grid;
-  place-items: center;
   flex-shrink: 0;
-  width: 46px;
-  height: 46px;
-  border-radius: var(--r-ctl);
+  align-self: center;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin: 0 12px 0 14px;
+  border-radius: 50%;
+  background: var(--sheet);
+  color: color-mix(in srgb, var(--c) 72%, var(--fg));
 }
 
-.past .badge {
-  opacity: 0.5;
-}
-
-.badge svg {
-  width: 22px;
-  height: 22px;
+.icon svg {
+  width: 21px;
+  height: 21px;
 }
 
 .body {
   display: grid;
   flex: 1;
-  gap: 4px;
+  gap: 2px;
+  align-content: center;
+  justify-items: start;
   min-width: 0;
+  padding: 12px 10px 12px 0;
 }
 
 .title {
-  overflow: hidden;
-  font-size: 1.02rem;
+  font-size: 1.03rem;
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
-.past .title {
-  color: var(--muted);
+.when,
+.until {
+  color: color-mix(in srgb, var(--fg) 78%, transparent);
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
-.meta {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.meta::first-letter,
-.pill::first-letter,
-.ago::first-letter {
+.when::first-letter,
+.until::first-letter {
   text-transform: uppercase;
 }
 
-.pill {
-  flex-shrink: 0;
-  padding: 7px 12px;
-  border-radius: var(--r-ctl);
-  background: var(--surface-2);
+.until {
+  display: inline-block;
+}
+
+.until.soon {
+  margin-top: 2px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--sheet);
   color: var(--fg);
-  font-size: 0.8rem;
   font-weight: 700;
 }
 
-.pill.today {
-  background: var(--accent);
-  color: var(--on-accent);
+.ticket-stub {
+  border-left-color: transparent;
+  color: #ffffff;
 }
 
-.count {
-  display: grid;
-  flex-shrink: 0;
-  justify-items: end;
-  min-width: 48px;
-  line-height: 1;
+.time {
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 
-.num {
-  font-family: var(--font-display);
-  font-size: 1.75rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.035em;
+.past {
+  opacity: 0.7;
 }
 
-.unit {
-  margin-top: 2px;
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-
-.ago {
-  flex-shrink: 0;
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 600;
+@media (hover: hover) {
+  .event:hover {
+    transform: translateY(-2px);
+  }
 }
 </style>

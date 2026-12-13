@@ -32,7 +32,10 @@ export function timeLeft(deadline, at = now.value) {
   else [value, unit] = [Math.max(1, Math.ceil(abs / MINUTE)), 'minute']
 
   const text = intl(Intl.RelativeTimeFormat, locale.value, { numeric: 'always' }).format(sign * value, unit)
-  return { text, overdue: diff < 0, soon: diff >= 0 && diff < DAY }
+  // The same number and unit apart, for a ticket's stub: "3" + "hours".
+  const parts = intl(Intl.NumberFormat, locale.value, { style: 'unit', unit, unitDisplay: 'long' }).formatToParts(value)
+  const unitText = parts.find((p) => p.type === 'unit')?.value ?? ''
+  return { text, value, unit: unitText, overdue: diff < 0, soon: diff >= 0 && diff < DAY }
 }
 
 const intlLocale = () => (locale.value === 'en' ? 'en-GB' : locale.value)

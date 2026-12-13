@@ -19,7 +19,7 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(data.title || 'Notification', {
       body: data.body || '',
       tag: data.tag || undefined,
-      icon: '/icon-192.png?v=5',
+      icon: '/icon-192.png?v=9',
       data: { url: data.url || '/home' },
     }),
   )

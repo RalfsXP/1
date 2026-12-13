@@ -1,13 +1,15 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { EyeIcon, EyeSlashIcon, InformationCircleIcon } from '@heroicons/vue/24/outline'
+import { ChevronLeftIcon, EyeIcon, EyeSlashIcon } from '@heroicons/vue/24/outline'
 import LanguageSwitch from '@/components/LanguageSwitch.vue'
-import AppLogo from '@/components/AppLogo.vue'
+import AuthField from '@/components/AuthField.vue'
+import BuddyFigure from '@/components/BuddyFigure.vue'
+import MeadowScene from '@/components/MeadowScene.vue'
+import SpeechBubble from '@/components/SpeechBubble.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import { login, register } from '@/lib/auth'
 import { t } from '@/lib/i18n'
-import { withLoader } from '@/lib/loader'
 
 // /login and /register share this view (same viewKey): the page stays put and only the form swaps.
 const route = useRoute()
@@ -42,6 +44,13 @@ const strength = computed(() => {
 })
 const strengthLabel = computed(() => t('auth.strengthLevels')[strength.value])
 
+// What the character says: hello, then how it's going.
+const say = computed(() => {
+  if (submitting.value) return t('buddy.signingIn')
+  if (formError.value || Object.keys(errors.value).length) return t('buddy.tryAgain')
+  return t(isRegister.value ? 'buddy.register' : 'buddy.login')
+})
+
 async function submit() {
   if (submitting.value) return
   submitting.value = true
@@ -65,9 +74,9 @@ async function submit() {
     return
   }
 
-  // Only a successful sign-in / sign-up gets the spinning-logo loader on the way home.
+  // The button keeps its busy state until the Overview is ready (router waits for its data).
   try {
-    await withLoader(() => router.push({ name: 'home' }), 1400)
+    await router.push({ name: 'home' })
   } finally {
     submitting.value = false
   }
@@ -75,458 +84,269 @@ async function submit() {
 </script>
 
 <template>
-  <div class="auth-page">
-    <header class="form-top">
-      <!-- The logo top left, which also leads back home. -->
-      <RouterLink to="/" class="home" :aria-label="$t('auth.back')"><AppLogo /></RouterLink>
-      <div class="controls">
-        <LanguageSwitch />
-        <ThemeToggle />
-      </div>
-    </header>
+  <main class="auth" :class="{ register: isRegister }">
+    <MeadowScene class="scene">
+      <div class="stand"><span class="halo" /><BuddyFigure :pose="isRegister ? 'smile' : 'wave'" /></div>
+      <template #over>
+        <header class="top">
+          <RouterLink to="/" class="icon-btn on-sky" :aria-label="$t('auth.back')"><ChevronLeftIcon aria-hidden="true" /></RouterLink>
+          <div class="controls"><LanguageSwitch /><ThemeToggle class="on-sky" /></div>
+        </header>
+        <div class="says"><SpeechBubble :text="say" /></div>
+      </template>
+    </MeadowScene>
 
-    <section class="form-side">
-      <div class="form-wrap">
-        <Transition name="form-swap" mode="out-in">
-          <form :key="isRegister ? 'register' : 'login'" class="form" novalidate @submit.prevent="submit">
-            <h1>{{ isRegister ? $t('auth.registerTitle') : $t('auth.loginTitle') }}</h1>
-            <p class="lead">{{ isRegister ? $t('auth.registerLead') : $t('auth.loginLead') }}</p>
+    <div class="sheet">
+      <form :key="isRegister ? 'register' : 'login'" class="form" novalidate @submit.prevent="submit">
+        <h1>{{ isRegister ? $t('auth.registerTitle') : $t('auth.submitLogin') }}</h1>
 
-            <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
+        <p v-if="formError" class="note bad" role="alert">{{ formError }}</p>
 
-            <!-- Fields + submit on one glass card. -->
-            <div class="form-card">
-              <div v-if="isRegister" class="field">
-                <label for="name">{{ $t('auth.name') }}</label>
-                <input
-                  id="name"
-                  v-model.trim="form.name"
-                  type="text"
-                  autocomplete="name"
-                  required
-                  :aria-invalid="!!errors.name"
-                  :aria-describedby="errors.name ? 'name-error' : undefined"
-                />
-                <p v-if="errors.name" id="name-error" class="field-error">
-                  <InformationCircleIcon aria-hidden="true" />
-                  {{ errors.name }}
-                </p>
-              </div>
-
-              <div class="field">
-                <label for="email">{{ $t('auth.email') }}</label>
-                <input
-                  id="email"
-                  v-model.trim="form.email"
-                  type="email"
-                  autocomplete="email"
-                  inputmode="email"
-                  required
-                  :aria-invalid="!!errors.email"
-                  :aria-describedby="errors.email ? 'email-error' : undefined"
-                />
-                <p v-if="errors.email" id="email-error" class="field-error">
-                  <InformationCircleIcon aria-hidden="true" />
-                  {{ errors.email }}
-                </p>
-              </div>
-
-              <div class="field">
-                <label for="password">{{ $t('auth.password') }}</label>
-                <div class="password">
-                  <input
-                    id="password"
-                    v-model="form.password"
-                    :type="showPassword ? 'text' : 'password'"
-                    :autocomplete="isRegister ? 'new-password' : 'current-password'"
-                    required
-                    :aria-invalid="!!errors.password"
-                    :aria-describedby="errors.password ? 'password-error' : undefined"
-                  />
-                  <button
-                    type="button"
-                    class="reveal"
-                    :aria-label="showPassword ? $t('auth.hidePassword') : $t('auth.showPassword')"
-                    :aria-pressed="showPassword"
-                    @click="showPassword = !showPassword"
-                  >
-                    <EyeIcon v-if="!showPassword" aria-hidden="true" />
-                    <EyeSlashIcon v-else aria-hidden="true" />
-                  </button>
-                </div>
-                <p v-if="errors.password" id="password-error" class="field-error">
-                  <InformationCircleIcon aria-hidden="true" />
-                  {{ errors.password }}
-                </p>
-                <div v-if="isRegister" class="strength">
-                  <span class="strength-label">{{ $t('auth.strength') }}</span>
-                  <div
-                    class="strength-track"
-                    role="meter"
-                    :aria-label="$t('auth.strengthAria')"
-                    aria-valuemin="0"
-                    aria-valuemax="5"
-                    :aria-valuenow="strength"
-                    :aria-valuetext="strengthLabel"
-                  >
-                    <div class="strength-fill" :style="{ transform: `translateX(${strength * 20 - 100}%)` }" />
-                  </div>
-                </div>
-              </div>
-
-              <div v-if="isRegister" class="field">
-                <label for="password-confirmation">{{ $t('auth.confirmPassword') }}</label>
-                <input
-                  id="password-confirmation"
-                  v-model="form.passwordConfirmation"
-                  :type="showPassword ? 'text' : 'password'"
-                  autocomplete="new-password"
-                  required
-                />
-              </div>
-
-              <button type="submit" class="btn btn-primary btn-lg submit" :disabled="submitting">
-                <span v-if="submitting" class="btn-spinner" aria-hidden="true" />
-                {{
-                  submitting
-                    ? isRegister ? $t('auth.submittingRegister') : $t('auth.submittingLogin')
-                    : isRegister ? $t('auth.submitRegister') : $t('auth.submitLogin')
-                }}
-              </button>
+        <AuthField v-if="isRegister" id="name" v-model.trim="form.name" :label="$t('auth.name')" :error="errors.name" type="text" autocomplete="name" />
+        <AuthField id="email" v-model.trim="form.email" :label="$t('auth.email')" :error="errors.email" type="email" autocomplete="email" inputmode="email" />
+        <AuthField
+          id="password"
+          v-model="form.password"
+          :label="$t('auth.password')"
+          :error="errors.password"
+          :type="showPassword ? 'text' : 'password'"
+          :autocomplete="isRegister ? 'new-password' : 'current-password'"
+        >
+          <button
+            type="button"
+            class="icon-btn show"
+            :aria-label="showPassword ? $t('auth.hidePassword') : $t('auth.showPassword')"
+            :aria-pressed="showPassword"
+            @click="showPassword = !showPassword"
+          >
+            <component :is="showPassword ? EyeSlashIcon : EyeIcon" aria-hidden="true" />
+          </button>
+          <template v-if="isRegister" #below>
+            <div
+              class="strength"
+              role="meter"
+              :aria-label="$t('auth.strengthAria')"
+              aria-valuemin="0"
+              aria-valuemax="5"
+              :aria-valuenow="strength"
+              :aria-valuetext="strengthLabel"
+            >
+              <i v-for="n in 5" :key="n" :class="{ on: n <= strength }" />
+              <span>{{ form.password ? strengthLabel : $t('auth.strength') }}</span>
             </div>
+          </template>
+        </AuthField>
+        <AuthField
+          v-if="isRegister"
+          id="password-confirmation"
+          v-model="form.passwordConfirmation"
+          :label="$t('auth.confirmPassword')"
+          :type="showPassword ? 'text' : 'password'"
+          autocomplete="new-password"
+        />
 
-            <p class="switch">
-              <template v-if="isRegister">
-                {{ $t('auth.haveAccount') }}
-                <RouterLink :to="{ name: 'login' }">{{ $t('auth.switchToLogin') }}</RouterLink>
-              </template>
-              <template v-else>
-                {{ $t('auth.noAccount') }}
-                <RouterLink :to="{ name: 'register' }">{{ $t('auth.switchToRegister') }}</RouterLink>
-              </template>
-            </p>
-          </form>
-        </Transition>
-      </div>
-    </section>
-  </div>
+        <button type="submit" class="btn btn-primary btn-lg" :disabled="submitting">
+          {{
+            submitting
+              ? isRegister ? $t('auth.submittingRegister') : $t('auth.submittingLogin')
+              : isRegister ? $t('auth.submitRegister') : $t('auth.submitLogin')
+          }}
+        </button>
+
+        <p class="switch">
+          {{ isRegister ? $t('auth.haveAccount') : $t('auth.noAccount') }}
+          <RouterLink class="link" :to="{ name: isRegister ? 'login' : 'register' }">
+            {{ isRegister ? $t('auth.switchToLogin') : $t('auth.switchToRegister') }}
+          </RouterLink>
+        </p>
+      </form>
+    </div>
+  </main>
 </template>
 
 <style scoped>
-/* Just the form, centred on the photo. */
-.auth-page {
-  position: relative;
-  display: grid;
-  height: 100vh;
-  height: var(--app-h);
-  overflow: hidden;
-}
-
-.form-side {
+.auth {
+  --scene: calc(var(--top-inset) + 282px);
+  --figure: 250px;
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  padding: 82px 40px 24px;
+  min-height: var(--app-h);
 }
 
-/* Mark (home) on the left, language + theme on the right. */
-.form-top {
+/* More fields: less landscape. */
+.auth.register {
+  --scene: calc(var(--top-inset) + 214px);
+  --figure: 186px;
+}
+
+.auth > .scene {
+  flex-shrink: 0;
+  height: var(--scene);
+  transition: height 0.45s var(--ease);
+}
+
+.top {
   position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  z-index: 3;
+  top: calc(var(--top-inset) + 10px);
+  right: 16px;
+  left: 16px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 24px 40px;
-  pointer-events: none;
-}
-
-.form-top > * {
-  pointer-events: auto;
+  gap: 8px;
 }
 
 .controls {
   display: flex;
-  align-items: center;
   gap: 8px;
 }
 
-.home {
-  display: block;
-  border-radius: 12px;
-  color: var(--fg);
-  font-size: 1.4rem;
-  text-decoration: none;
-  transition: transform 0.25s var(--spring);
+.stand {
+  position: absolute;
+  right: 4px;
+  bottom: 26px;
+  width: var(--figure);
+  transition: width 0.45s var(--ease);
 }
 
-.home:active {
-  transform: scale(0.95) rotate(-2deg);
+.halo {
+  position: absolute;
+  inset: -14% -16% 0;
+  background: radial-gradient(closest-side, var(--glow), transparent);
 }
 
-.home:focus-visible {
-  outline-offset: 6px;
+.stand > .buddy {
+  position: relative;
 }
 
-.form-wrap {
+.says {
+  position: absolute;
+  top: calc(var(--top-inset) + 66px);
+  left: 18px;
+  width: calc(100% - var(--figure) * 0.72 - 30px);
+}
+
+.sheet {
+  position: relative;
+  z-index: 1;
   flex: 1;
-  display: grid;
-  place-items: center;
-  overflow-y: auto;
-  padding: 24px 0;
+  margin-top: -32px;
+  padding: 26px 20px max(28px, calc(env(safe-area-inset-bottom) + 10px));
+  border-radius: 34px 34px 0 0;
+  background: var(--sheet);
+  animation: lift 0.55s var(--sheet-ease) backwards;
 }
 
 .form {
-  width: min(400px, 100%);
+  gap: 16px;
+  width: min(420px, 100%);
+  margin: 0 auto;
+  animation: rise 0.45s var(--ease) backwards;
 }
 
 h1 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 2.5rem;
+  font-size: 1.7rem;
   font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.02;
+  letter-spacing: -0.015em;
 }
 
-.lead {
-  margin: 8px 0 22px;
-  font-size: 0.95rem;
-  font-weight: 500;
+.form :deep(#password) {
+  padding-right: 56px;
 }
 
-.form-card {
-  padding: 22px;
-  border-radius: var(--r-card);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
-}
-
-.field {
-  margin-bottom: 16px;
-}
-
-label {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 700;
-}
-
-input {
-  width: 100%;
-  height: 54px;
-  padding: 0 16px;
-  border: 1.5px solid var(--card-edge);
-  border-radius: var(--r-ctl);
-  background: var(--field);
-  color: var(--fg);
-  font: inherit;
-  /* 16px: anything smaller makes iOS Safari zoom in on focus. */
-  font-size: 1rem;
-  font-weight: 500;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-input:focus {
-  outline: none;
-  border-color: rgb(255 255 255 / 0.7);
-  background: rgb(255 255 255 / 0.2);
-}
-
-input[aria-invalid='true'] {
-  border-color: var(--fg);
-}
-
-.password {
-  position: relative;
-}
-
-.password input {
-  padding-right: 48px;
-}
-
-.reveal {
+.show {
   position: absolute;
-  top: 50%;
-  right: 6px;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  transform: translateY(-50%);
+  top: 4px;
+  right: 4px;
+  background: none;
 }
 
-@media (hover: hover) {
-  .reveal:hover {
-    color: var(--fg);
-  }
+.btn-lg {
+  margin-top: 4px;
 }
 
-.reveal:focus-visible {
-  outline: 2px solid var(--link);
-}
-
-.reveal svg {
-  width: 18px;
-  height: 18px;
-}
-
-.field-error {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 6px 0 0;
-  color: var(--fg);
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.field-error svg {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  color: var(--flag-important);
-  stroke-width: 2;
-}
-
-.form-error {
-  margin: -6px 0 16px;
-  padding: 10px 14px;
-  border: 0;
-  border-radius: var(--r-ctl);
-  background: color-mix(in srgb, var(--rose) var(--wash-strong), transparent);
-  color: var(--fg);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.submit {
-  width: 100%;
-  margin-top: 8px;
-}
-
-/* Small inline spinner while the request is in flight. */
-.btn-spinner {
-  width: 14px;
-  height: 14px;
-  border: 2px solid color-mix(in srgb, var(--on-accent) 25%, transparent);
-  border-top-color: var(--on-accent);
-  border-radius: 50%;
-  animation: btn-spin 0.7s linear infinite;
-}
-
-@keyframes btn-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Strength meter (sign up): muted label + accent bar that fills as the password improves. */
+/* Five steps that fill up as the password gets stronger. */
 .strength {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.strength-label {
+  gap: 5px;
+  padding: 0 4px;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.87rem;
   font-weight: 600;
 }
 
-.strength-track {
+.strength i {
   flex: 1;
-  height: 6px;
-  overflow: hidden;
-  border-radius: var(--r-ctl);
-  background: var(--surface-2);
+  height: 8px;
+  border-radius: 4px;
+  background: var(--soft-2);
+  transition: background-color 0.25s;
 }
 
-.strength-fill {
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--sky);
-  transition: transform 0.4s var(--spring);
+.strength i.on {
+  background: var(--accent);
 }
 
-/* "New here? Sign up" under the card. */
+.strength span {
+  min-width: 64px;
+  text-align: right;
+}
+
 .switch {
-  margin: 20px 0 0;
-  font-size: 0.88rem;
-  font-weight: 500;
+  margin: 0;
+  color: var(--muted);
+  font-weight: 600;
   text-align: center;
 }
 
-.switch a {
-  color: inherit;
-  font-weight: 700;
-  text-underline-offset: 3px;
+@keyframes lift {
+  from {
+    transform: translateY(80px);
+  }
 }
 
-/* Log in <-> Sign up: the form cross-fades. */
-.form-swap-enter-active {
-  transition: opacity 0.3s ease, transform 0.45s var(--spring);
-}
-
-.form-swap-leave-active {
-  transition: opacity 0.15s ease, transform 0.15s ease;
-}
-
-.form-swap-enter-from {
-  opacity: 0;
-  transform: translateY(14px) scale(0.98);
-}
-
-.form-swap-leave-to {
-  opacity: 0;
-  transform: translateY(-6px);
-}
-
-/* ---------- Narrow screens: header + form only ---------- */
-@media (max-width: 860px) {
-  .auth-page {
-    display: flex;
-    flex-direction: column;
-    height: auto;
-    min-height: var(--app-h);
-    overflow: visible;
+/* Wide screens: the meadow on the left, the form on the right. */
+@media (min-width: 900px) {
+  .auth,
+  .auth.register {
+    --scene: var(--app-h);
+    --figure: min(40vw, 520px, calc(var(--app-h) * 0.66));
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
   }
 
-  .home {
-    font-size: 1.25rem;
+  .auth > .scene {
+    position: sticky;
+    top: 0;
   }
 
-  .form-side {
-    flex: 1;
-    padding: calc(66px + var(--top-inset)) 16px calc(24px + env(safe-area-inset-bottom));
+  .stand {
+    right: 50%;
+    bottom: 34px;
+    transform: translateX(54%);
   }
 
-  .form-top {
-    padding: max(16px, var(--top-inset)) 16px 0;
+  .says {
+    top: auto;
+    bottom: calc(34px + var(--figure) * 0.86);
+    left: 8%;
+    width: max-content;
+    max-width: 34%;
   }
 
-  /* The page itself scrolls here; a scrolling wrapper would clip the card's shadow at the sides. */
-  .form-wrap {
-    place-items: start center;
-    padding-top: 20px;
-    overflow: visible;
+  .top {
+    top: 24px;
+    right: 24px;
+    left: 24px;
   }
 
-  h1 {
-    font-size: 2rem;
+  .sheet {
+    display: grid;
+    align-content: center;
+    margin: 0 0 0 -40px;
+    padding: 40px;
+    border-radius: 44px 0 0 44px;
+    animation: none;
   }
 }
 </style>

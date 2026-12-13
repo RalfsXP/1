@@ -1,23 +1,20 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { PlusIcon } from '@heroicons/vue/24/outline'
-import EventForm from '@/components/EventForm.vue'
 import AnimatedList from '@/components/AnimatedList.vue'
-import CountUp from '@/components/CountUp.vue'
 import EventItem from '@/components/EventItem.vue'
 import Fold from '@/components/Fold.vue'
-import { useAddAction } from '@/lib/addAction'
-import { countdown, dayUnit, daysUntil, eventBadge, events, loadEvents, nextOccurrence } from '@/lib/events'
-import { readableOn } from '@/lib/goals'
-import { GOAL_ICONS } from '@/lib/icons'
-import { dayMonth, weekdayName } from '@/lib/periods'
+import ScenePage from '@/components/ScenePage.vue'
+import { newEvent, useAdd } from '@/lib/editor'
+import { compareOccurrences, countdown, events, loadEvents, nextOccurrence } from '@/lib/events'
+import { t } from '@/lib/i18n'
+import { parseISO } from '@/lib/periods'
 import { todayISO } from '@/lib/timeLeft'
 
 /*
- * Events with a countdown to each one's next occurrence, soonest first.
+ * Events by their next occurrence, soonest first, under a heading per month.
  * One-off events that have passed sit in a collapsed "Past" group, newest first.
  */
-const loaded = ref(false)
+const loaded = ref(events.value.length > 0)
 const failed = ref(false)
 loadEvents()
   .catch(() => (failed.value = true))
@@ -29,205 +26,48 @@ const all = computed(() =>
     return { key: event.id, event, date: next ?? event.date, past: !next }
   }),
 )
-
-const upcoming = computed(() =>
-  all.value
-    .filter((o) => !o.past)
-    .sort((a, b) => a.date.localeCompare(b.date) || (a.event.time ?? '').localeCompare(b.event.time ?? '') || a.event.title.localeCompare(b.event.title)),
-)
-// The soonest one gets the big card; the rest follow as rows.
-const hero = computed(() => upcoming.value[0] ?? null)
-const heroDays = computed(() => (hero.value ? daysUntil(hero.value.date, todayISO.value) : 0))
-const rest = computed(() => upcoming.value.slice(1))
 const past = computed(() => all.value.filter((o) => o.past).sort((a, b) => b.date.localeCompare(a.date)))
 
-const formOpen = ref(false)
-const editing = ref(null)
-function add() {
-  editing.value = null
-  formOpen.value = true
-}
-useAddAction(add, 'events.new')
-function edit(occurrence) {
-  editing.value = occurrence.event
-  formOpen.value = true
-}
+const months = computed(() => {
+  const groups = []
+  for (const occ of all.value.filter((o) => !o.past).sort(compareOccurrences)) {
+    const key = occ.date.slice(0, 7)
+    if (groups.at(-1)?.key !== key) {
+      const name = t('common.months')[parseISO(occ.date).getMonth()]
+      const year = key.slice(0, 4)
+      groups.push({ key, title: year === todayISO.value.slice(0, 4) ? name : `${name} ${year}`, items: [] })
+    }
+    groups.at(-1).items.push(occ)
+  }
+  return groups
+})
+
+useAdd({ event: () => newEvent() })
+
+const say = computed(() => {
+  const next = months.value[0]?.items[0]
+  if (!next) return t('buddy.eventsEmpty')
+  const title = next.event.title.length > 30 ? `${next.event.title.slice(0, 28).trim()}…` : next.event.title
+  return t('buddy.events', { title, when: countdown(next.date, todayISO.value) })
+})
 </script>
 
 <template>
-  <div class="page narrow">
-    <header class="page-head">
-      <div>
-        <h1 class="page-title">{{ $t('events.title') }}</h1>
-      </div>
-      <button type="button" class="btn btn-primary add-wide" @click="add">
-        <PlusIcon aria-hidden="true" />{{ $t('events.new') }}
-      </button>
-    </header>
+  <ScenePage :title="$t('events.title')" :say="say">
+    <p v-if="failed && !all.length" class="note bad" role="alert">{{ $t('auth.errorGeneric') }}</p>
+    <p v-else-if="loaded && !all.length" class="empty-state">{{ $t('events.empty') }}</p>
 
-    <p v-if="failed" class="empty-state" role="alert">{{ $t('auth.errorGeneric') }}</p>
-
-    <div v-else-if="loaded && !all.length" class="empty-state">
-      <span>{{ $t('events.empty') }}</span>
-      <button type="button" class="btn btn-primary" @click="add">{{ $t('events.new') }}</button>
-    </div>
-
-    <button v-if="hero" type="button" class="hero rise" @click="edit(hero)">
-      <span class="hero-badge" :style="{ background: `var(--gloss), ${eventBadge(hero.event).color}`, color: readableOn(eventBadge(hero.event).color) }">
-        <component :is="GOAL_ICONS[eventBadge(hero.event).icon] ?? GOAL_ICONS.calendar" aria-hidden="true" />
-      </span>
-      <span class="hero-body">
-        <span class="hero-kicker">{{ $t('dashboard.upcoming') }}</span>
-        <span class="hero-title">{{ hero.event.title }}</span>
-        <span class="hero-when">
-          {{ weekdayName(hero.date) }}, {{ dayMonth(hero.date, true) }}<template v-if="hero.event.time"> · {{ hero.event.time }}</template>
-        </span>
-      </span>
-      <span v-if="heroDays > 2" class="hero-count" :aria-label="countdown(hero.date, todayISO)">
-        <CountUp class="hero-num" :value="heroDays" />
-        <span class="hero-unit">{{ dayUnit(heroDays) }}</span>
-      </span>
-      <span v-else class="hero-pill">{{ countdown(hero.date, todayISO) }}</span>
-    </button>
-
-    <AnimatedList v-if="rest.length">
-      <EventItem v-for="occ in rest" :key="occ.key" :occurrence="occ" @edit="edit" />
-    </AnimatedList>
-
-    <Fold v-if="past.length">
-      <template #summary>{{ $t('events.past') }} ({{ past.length }})</template>
+    <section v-for="m in months" :key="m.key" class="section">
+      <h2 class="section-title">{{ m.title }}</h2>
       <AnimatedList>
-        <EventItem v-for="occ in past" :key="occ.key" :occurrence="occ" @edit="edit" />
+        <EventItem v-for="occ in m.items" :key="occ.key" :occurrence="occ" />
+      </AnimatedList>
+    </section>
+
+    <Fold v-if="past.length" :title="$t('events.past')" :count="past.length">
+      <AnimatedList>
+        <EventItem v-for="occ in past" :key="occ.key" :occurrence="occ" />
       </AnimatedList>
     </Fold>
-
-    <EventForm :open="formOpen" :event="editing" @close="formOpen = false" />
-  </div>
+  </ScenePage>
 </template>
-
-<style scoped>
-/* The next event: a sky-tinted glass card with a big countdown. */
-.hero {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  padding: 20px 22px 20px 18px;
-  border: 0;
-  border-radius: var(--r-card);
-  background: var(--glass);
-  background-color: color-mix(in srgb, var(--sky) var(--wash-strong), var(--surface));
-  backdrop-filter: var(--blur);
-  box-shadow: var(--float-shadow), inset 0 0 0 1px var(--card-edge);
-  color: #ffffff;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: transform 0.3s var(--spring);
-}
-
-@media (hover: hover) {
-  .hero:hover {
-    transform: translateY(-2px);
-  }
-}
-
-.hero:active {
-  transform: scale(0.98);
-}
-
-.hero-badge {
-  position: relative;
-  box-shadow: var(--gloss-rim);
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  animation: pop 0.6s var(--spring) backwards 0.2s;
-}
-
-.hero-badge svg {
-  width: 26px;
-  height: 26px;
-}
-
-.hero-body {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-}
-
-.hero-kicker {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.hero-title {
-  display: -webkit-box;
-  overflow: hidden;
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.hero-when {
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.hero-when::first-letter,
-.hero-pill::first-letter {
-  text-transform: uppercase;
-}
-
-.hero-count {
-  display: grid;
-  justify-items: end;
-  line-height: 0.85;
-}
-
-.hero-num {
-  font-family: var(--font-display);
-  font-size: 3.4rem;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  font-variant-numeric: tabular-nums;
-}
-
-.hero-unit {
-  margin-top: 6px;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.hero-pill {
-  white-space: nowrap;
-  padding: 8px 14px;
-  border-radius: var(--r-ctl);
-  background: var(--accent);
-  box-shadow: var(--gloss-rim);
-  color: var(--ink);
-  font-size: 0.85rem;
-  font-weight: 800;
-}
-
-.add-wide {
-  display: none;
-  flex-shrink: 0;
-}
-
-@media (min-width: 860px) {
-  .add-wide {
-    display: inline-flex;
-  }
-}
-</style>

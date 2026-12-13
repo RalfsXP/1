@@ -6,21 +6,20 @@
   <meta name="color-scheme" content="light">
   <meta name="supported-color-schemes" content="light">
   <title>{{ __('mail.welcome.subject') }}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
   <style>
-    body { margin: 0; padding: 0; background: #dfe9f6; }
-    a { color: #0a5c9c; }
+    body { margin: 0; padding: 0; background: #f4f6f4; }
+    a { color: #14593f; }
     @media (max-width: 600px) {
       .card-pad { padding: 32px 24px !important; }
       .heading { font-size: 24px !important; }
     }
   </style>
 </head>
-<body style="margin:0; padding:0; background:#dfe9f6;">
+<body style="margin:0; padding:0; background:#f4f6f4;">
   {{-- Preview text shown next to the subject in the inbox. --}}
   <div style="display:none; max-height:0; overflow:hidden; opacity:0;">{{ __('mail.welcome.preheader') }}</div>
 
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#dfe9f6;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f6f4;">
     <tr>
       <td align="center" style="padding:40px 16px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
@@ -36,25 +35,25 @@
 
           {{-- Card --}}
           <tr>
-            <td class="card-pad" style="background:#ffffff; border-radius:24px; padding:44px 40px; font-family:'Inter', 'Segoe UI', Helvetica, Arial, sans-serif; color:#0d1117;">
-              <h1 class="heading" style="margin:0 0 16px; font-family:'Inter', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:30px; line-height:1.1; font-weight:800; letter-spacing:-1px; color:#0d1117;">
+            <td class="card-pad" style="background:#ffffff; border-radius:12px; padding:44px 40px; font-family:'Segoe UI', Helvetica, Arial, sans-serif; color:#17201b;">
+              <h1 class="heading" style="margin:0 0 16px; font-family:'Segoe UI', Helvetica, Arial, sans-serif; font-size:30px; line-height:1.1; font-weight:700; letter-spacing:-1px; color:#17201b;">
                 {{ __('mail.welcome.heading', ['name' => $name]) }}
               </h1>
-              <p style="margin:0 0 32px; font-size:16px; line-height:1.6; font-weight:500; color:#4d5a68;">
+              <p style="margin:0 0 32px; font-size:16px; line-height:1.6; font-weight:500; color:#5a655f;">
                 {{ __('mail.welcome.intro') }}
               </p>
 
               <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td style="border-radius:14px; background:#0d1117;">
-                    <a href="{{ $appUrl }}" style="display:inline-block; padding:14px 30px; font-family:'Inter', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:15px; font-weight:700; color:#ffffff; text-decoration:none; border-radius:14px;">
+                  <td style="border-radius:8px; background:#17684a;">
+                    <a href="{{ $appUrl }}" style="display:inline-block; padding:14px 30px; font-family:'Segoe UI', Helvetica, Arial, sans-serif; font-size:15px; font-weight:700; color:#ffffff; text-decoration:none; border-radius:8px;">
                       {{ __('mail.welcome.cta') }}
                     </a>
                   </td>
                 </tr>
               </table>
 
-              <p style="margin:36px 0 0; font-size:15px; line-height:1.6; font-weight:500; color:#4d5a68;">
+              <p style="margin:36px 0 0; font-size:15px; line-height:1.6; font-weight:500; color:#5a655f;">
                 {{ __('mail.welcome.signoff') }}
               </p>
             </td>
@@ -62,8 +61,8 @@
 
           {{-- Footer --}}
           <tr>
-            <td align="center" style="padding:28px 16px 0; font-family:'Inter', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:12px; line-height:1.6; font-weight:500; color:#4d5a68;">
-              {!! __('mail.welcome.footer', ['site' => '<a href="'.e($siteUrl).'" style="color:#0a5c9c; font-weight:700; text-decoration:none;">merkis.app</a>']) !!}
+            <td align="center" style="padding:28px 16px 0; font-family:'Segoe UI', Helvetica, Arial, sans-serif; font-size:12px; line-height:1.6; font-weight:500; color:#5a655f;">
+              {!! __('mail.welcome.footer', ['site' => '<a href="'.e($siteUrl).'" style="color:#14593f; font-weight:700; text-decoration:none;">merkis.app</a>']) !!}
             </td>
           </tr>
 

@@ -7,7 +7,6 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -20,16 +19,6 @@ class User extends Authenticatable implements HasLocalePreference
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    protected $appends = ['is_admin'];
-
-    /**
-     * Admins (ADMIN_EMAILS) can open the Site health page.
-     */
-    protected function isAdmin(): Attribute
-    {
-        return Attribute::get(fn () => in_array(strtolower((string) $this->email), config('health.admin_emails'), true));
-    }
-
     /**
      * Language for mail and notifications sent to this user.
      */
@@ -41,11 +30,6 @@ class User extends Authenticatable implements HasLocalePreference
     public function goals(): HasMany
     {
         return $this->hasMany(Goal::class);
-    }
-
-    public function whiteboards(): HasMany
-    {
-        return $this->hasMany(Whiteboard::class);
     }
 
     public function events(): HasMany

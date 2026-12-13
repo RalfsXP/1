@@ -1,27 +1,20 @@
 <script setup>
 import { computed } from 'vue'
 
-// "3/5" with a slim accent bar: how much of a set of goals is done.
+// A bar: how much of a set of goals is done. `plain` leaves out the "3/5" beside it.
 const props = defineProps({
   done: { type: Number, required: true },
   total: { type: Number, required: true },
+  plain: { type: Boolean, default: false },
 })
 
-const percent = computed(() => (props.total ? Math.round((props.done / props.total) * 100) : 0))
+const percent = computed(() => (props.total ? (props.done / props.total) * 100 : 0))
 </script>
 
 <template>
-  <div
-    v-if="total"
-    class="meter"
-    role="progressbar"
-    :aria-valuenow="done"
-    aria-valuemin="0"
-    :aria-valuemax="total"
-    :aria-label="$t('goal.progress')"
-  >
-    <span class="count">{{ done }}/{{ total }}</span>
+  <div class="meter" role="progressbar" :aria-valuenow="done" aria-valuemin="0" :aria-valuemax="total" :aria-label="$t('goal.progress')">
     <span class="track"><span class="fill" :style="{ transform: `translateX(${percent - 100}%)` }" /></span>
+    <span v-if="!plain" class="count num">{{ done }}/{{ total }}</span>
   </div>
 </template>
 
@@ -32,39 +25,24 @@ const percent = computed(() => (props.total ? Math.round((props.done / props.tot
   gap: 12px;
 }
 
-.count {
-  order: 2;
-  min-width: 2.6em;
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
 .track {
   flex: 1;
-  height: 12px;
+  height: 14px;
   overflow: hidden;
-  border-radius: var(--r-ctl);
-  background: var(--surface-2);
+  border-radius: 7px;
+  background: var(--soft-2);
 }
 
-/* Fills from empty when it appears, then follows every tick. A full-width bar slid in from the left
-   (transform only, so it never re-lays out the page); the track's rounded clip shapes its left end. */
 .fill {
   display: block;
-  width: 100%;
   height: 100%;
-  border-radius: var(--r-ctl);
-  background: var(--select);
-  transition: transform 0.6s var(--spring);
-  animation: fill-in 0.9s var(--ease) backwards 0.15s;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: transform 0.6s var(--ease);
 }
 
-@keyframes fill-in {
-  from {
-    transform: translateX(-100%);
-  }
+.count {
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 </style>

@@ -37,7 +37,7 @@ function onPick(iso) {
         <span v-if="value" class="value">{{ periodLabel(mode, value) }}</span>
         <span v-else class="placeholder">—</span>
       </button>
-      <button v-if="value" type="button" class="icon-btn bare" :aria-label="$t('picker.clear')" @click="value = ''">
+      <button v-if="value" type="button" class="icon-btn" :aria-label="$t('picker.clear')" @click="value = ''">
         <XMarkIcon aria-hidden="true" />
       </button>
     </div>
@@ -58,34 +58,27 @@ function onPick(iso) {
 <style scoped>
 .date-field {
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .row {
   display: flex;
-  gap: 8px;
   align-items: center;
-}
-
-.row .icon-btn {
-  width: 46px;
-  height: 46px;
+  gap: 8px;
 }
 
 .trigger {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   text-align: left;
-  cursor: pointer;
 }
 
 .trigger svg {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  color: var(--muted);
+  width: 21px;
+  height: 21px;
+  color: var(--accent-text);
 }
 
 .value {

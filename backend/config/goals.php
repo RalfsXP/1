@@ -19,13 +19,13 @@ return [
     ],
 
     'default_styles' => [
-        'day' => ['color' => '#cbbcff', 'icon' => 'sun'],
-        'week' => ['color' => '#c2e1ff', 'icon' => 'bolt'],
-        'month' => ['color' => '#ffe27a', 'icon' => 'star'],
-        'year' => ['color' => '#bdebc9', 'icon' => 'trophy'],
-        'custom' => ['color' => '#ffc9a6', 'icon' => 'flag'],
+        'day' => ['color' => '#7a68d8', 'icon' => 'sun'],
+        'week' => ['color' => '#3a82c9', 'icon' => 'bolt'],
+        'month' => ['color' => '#c98a0e', 'icon' => 'star'],
+        'year' => ['color' => '#2e9367', 'icon' => 'trophy'],
+        'custom' => ['color' => '#d9662f', 'icon' => 'flag'],
         // Not a goal period: the default badge for events (Events page).
-        'event' => ['color' => '#ffbfd0', 'icon' => 'calendar'],
+        'event' => ['color' => '#cf4f7d', 'icon' => 'calendar'],
     ],
 
 ];
