@@ -3,13 +3,12 @@
 return [
 
     'welcome' => [
-        'subject' => 'Welcome to Merkis.app!',
-        'preheader' => 'Your Merkis account is ready.',
+        'subject' => 'Welcome!',
+        'preheader' => 'Your account is ready.',
         'heading' => 'Welcome, :name!',
-        'intro' => 'Thanks for joining Merkis.app. Your account has been created and you can start planning your goals today.',
-        'cta' => 'Open Merkis',
-        'signoff' => 'See you soon,',
-        'team' => 'Merkis.app',
+        'intro' => 'Thanks for signing up. Your account has been created and you can start planning your goals today.',
+        'cta' => 'Open the app',
+        'signoff' => 'See you soon!',
         'footer' => 'You received this email because you created an account at :site.',
     ],
 

@@ -8,7 +8,7 @@ import { GOAL_TABS, NAV_FOOT, NAV_PHONE, isActive, signOut } from '@/lib/nav'
 
 /*
  * Phone navigation (v1.8): one round ink button in the bottom-right corner. Tapping it morphs the button
- * itself into the menu — the circle grows into a white card (clip-path), the bars turn into a cross, and
+ * itself into the menu — the circle grows into a glass card (clip-path), the bars turn into a cross, and
  * the contents rise in one after another. The page's add action ("New goal" / "New event") is the first
  * thing in it. Closes on the cross, the backdrop, Esc, a choice or any page change.
  * v2.0: six page tiles in a 3×2 grid (icon on top, name under) — the four app pages + Music and Spotify. Also
@@ -142,10 +142,9 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
   pointer-events: none;
 }
 
-/* The shadow follows the clipped shape (a box-shadow would be clipped away with it). */
+/* No drop-shadow filter here: it would switch off the panel's glass blur. */
 .pm-shadow {
   width: min(100%, 420px);
-  filter: drop-shadow(0 14px 24px rgb(23 23 28 / 0.28));
 }
 
 /* ---------- The morph: a 64 px circle in the corner ⇄ the whole card ---------- */
@@ -155,21 +154,20 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
   display: flex;
   flex-direction: column;
   padding: 18px 18px 14px;
-  border-radius: 32px;
-  background: var(--accent);
+  border-radius: var(--r-sheet);
+  background: var(--glass-strong);
+  backdrop-filter: var(--blur-strong);
+  box-shadow: inset 0 0 0 1px var(--card-edge), var(--rim);
   clip-path: var(--closed);
   pointer-events: auto;
   transition:
-    clip-path 0.42s cubic-bezier(0.4, 0, 0.2, 1),
-    background-color 0.3s ease 0.08s;
+    clip-path 0.42s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .pm-panel.open {
-  background: var(--surface);
-  clip-path: inset(0 0 0 0 round 32px);
+  clip-path: inset(0 0 0 0 round var(--r-sheet));
   transition:
-    clip-path 0.58s cubic-bezier(0.32, 0.72, 0, 1),
-    background-color 0.22s ease;
+    clip-path 0.58s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .pm-content {
@@ -206,9 +204,10 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--on-accent);
+  box-shadow: var(--rim), inset 0 0 0 1px var(--line);
+  color: var(--fg);
   cursor: pointer;
-  transition: color 0.25s ease, transform 0.3s var(--spring);
+  transition: box-shadow 0.25s ease, transform 0.3s var(--spring);
 }
 
 .pm-toggle:active {
@@ -216,7 +215,7 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
 }
 
 .open .pm-toggle {
-  color: var(--fg);
+  box-shadow: none;
 }
 
 .bar {
@@ -262,7 +261,7 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
   gap: 8px;
   height: 54px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--accent);
   color: var(--on-accent);
   font: inherit;
@@ -296,8 +295,8 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
   align-items: center;
   gap: 8px;
   padding: 14px 6px 12px;
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--tint) var(--wash), var(--surface));
+  border-radius: var(--r-card);
+  background: var(--surface-2);
   color: var(--fg);
   font-family: var(--font-display);
   font-size: 0.95rem;
@@ -320,9 +319,8 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
 }
 
 .pm-tile.active {
-  background: var(--tint);
-  box-shadow: inset 0 0 0 2px var(--ink);
-  color: var(--ink);
+  background: var(--select);
+  color: var(--on-select);
 }
 
 .pm-icon {
@@ -330,13 +328,13 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 14px;
-  background: var(--tint);
+  border-radius: var(--r-ctl);
+  background: var(--gloss), var(--tint);
   color: var(--ink);
 }
 
 .pm-tile.active .pm-icon {
-  background: rgb(255 255 255 / 0.65);
+  background: #ffffff;
 }
 
 .pm-icon svg {
@@ -356,7 +354,7 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
   gap: 7px;
   height: 38px;
   padding: 0 13px 0 10px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--surface-2);
   color: var(--fg);
   font-size: 0.86rem;
@@ -370,15 +368,15 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
 }
 
 .pm-chip.active {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--select);
+  color: var(--on-select);
 }
 
 .pm-dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--tint);
+  background: var(--gloss), var(--tint);
 }
 
 /* Footer: room on the right for the button (it sits in the card's corner). */
@@ -398,7 +396,7 @@ const goalActive = (tab) => route.name === 'goals' && route.params.period === ta
   height: 40px;
   padding: 0 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: transparent;
   color: var(--muted);
   font: inherit;

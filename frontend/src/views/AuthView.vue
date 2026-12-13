@@ -4,7 +4,6 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { EyeIcon, EyeSlashIcon, InformationCircleIcon } from '@heroicons/vue/24/outline'
 import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import AppLogo from '@/components/AppLogo.vue'
-import PaperScene from '@/components/PaperScene.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import { login, register } from '@/lib/auth'
 import { t } from '@/lib/i18n'
@@ -86,11 +85,6 @@ async function submit() {
       </div>
     </header>
 
-    <!-- Decorative side (desktop): the landing page's floating paper scene on a lavender panel. -->
-    <section class="art" aria-hidden="true">
-      <div class="art-panel"><PaperScene class="scene" /></div>
-    </section>
-
     <section class="form-side">
       <div class="form-wrap">
         <Transition name="form-swap" mode="out-in">
@@ -100,7 +94,7 @@ async function submit() {
 
             <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
 
-            <!-- Fields + submit on one white card. -->
+            <!-- Fields + submit on one glass card. -->
             <div class="form-card">
               <div v-if="isRegister" class="field">
                 <label for="name">{{ $t('auth.name') }}</label>
@@ -219,35 +213,13 @@ async function submit() {
 </template>
 
 <style scoped>
-/* Desktop: the paper scene on the left, the form on the right. */
+/* Just the form, centred on the photo. */
 .auth-page {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
   height: 100vh;
   height: var(--app-h);
   overflow: hidden;
-}
-
-.art {
-  display: grid;
-  min-height: 0;
-  padding: 92px 0 24px 24px;
-}
-
-.art-panel {
-  display: grid;
-  place-items: center;
-  min-height: 0;
-  padding: 40px;
-  border-radius: 40px;
-  background: color-mix(in srgb, var(--lav) var(--wash), var(--bg));
-  animation: rise 0.6s var(--ease) backwards;
-}
-
-.scene {
-  max-width: 480px;
-  max-height: 510px;
 }
 
 .form-side {
@@ -313,23 +285,23 @@ async function submit() {
 h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 2.8rem;
+  font-size: 2.5rem;
   font-weight: 800;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.035em;
   line-height: 1.02;
 }
 
 .lead {
   margin: 8px 0 22px;
-  color: var(--muted);
   font-size: 0.95rem;
   font-weight: 500;
 }
 
 .form-card {
   padding: 22px;
-  border-radius: 30px;
-  background: var(--surface);
+  border-radius: var(--r-card);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
   box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
 }
 
@@ -349,8 +321,8 @@ input {
   width: 100%;
   height: 54px;
   padding: 0 16px;
-  border: 1.5px solid transparent;
-  border-radius: 18px;
+  border: 1.5px solid var(--card-edge);
+  border-radius: var(--r-ctl);
   background: var(--field);
   color: var(--fg);
   font: inherit;
@@ -362,8 +334,8 @@ input {
 
 input:focus {
   outline: none;
-  border-color: var(--fg);
-  background: var(--surface);
+  border-color: rgb(255 255 255 / 0.7);
+  background: rgb(255 255 255 / 0.2);
 }
 
 input[aria-invalid='true'] {
@@ -432,8 +404,8 @@ input[aria-invalid='true'] {
   margin: -6px 0 16px;
   padding: 10px 14px;
   border: 0;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--rose) var(--wash-strong), var(--surface));
+  border-radius: var(--r-ctl);
+  background: color-mix(in srgb, var(--rose) var(--wash-strong), transparent);
   color: var(--fg);
   font-size: 0.85rem;
   font-weight: 700;
@@ -478,7 +450,7 @@ input[aria-invalid='true'] {
   flex: 1;
   height: 6px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--surface-2);
 }
 
@@ -486,29 +458,22 @@ input[aria-invalid='true'] {
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
+  background: var(--sky);
   transition: transform 0.4s var(--spring);
 }
 
-/* "New to Merkis? Sign up" under the card. */
+/* "New here? Sign up" under the card. */
 .switch {
   margin: 20px 0 0;
-  color: var(--muted);
   font-size: 0.88rem;
   font-weight: 500;
   text-align: center;
 }
 
 .switch a {
-  color: var(--link);
+  color: inherit;
   font-weight: 700;
-  text-decoration: none;
-}
-
-@media (hover: hover) {
-  .switch a:hover {
-    text-decoration: underline;
-  }
+  text-underline-offset: 3px;
 }
 
 /* Log in <-> Sign up: the form cross-fades. */
@@ -540,11 +505,6 @@ input[aria-invalid='true'] {
     overflow: visible;
   }
 
-  /* The scene would push the form off screen. */
-  .art {
-    display: none;
-  }
-
   .home {
     font-size: 1.25rem;
   }
@@ -566,7 +526,7 @@ input[aria-invalid='true'] {
   }
 
   h1 {
-    font-size: 2.3rem;
+    font-size: 2rem;
   }
 }
 </style>

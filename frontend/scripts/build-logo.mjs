@@ -1,73 +1,27 @@
-// Regenerate: cd frontend && npm i --no-save opentype.js@1.3.4 @fontsource/bricolage-grotesque@5 @resvg/resvg-js@2 && node scripts/build-logo.mjs
-// Builds every brand asset (v1.8) from the sticker mark: a tilted lavender tile with an ink "m" and a butter dot.
-// The same geometry lives in components/LogoMark.vue (keep both in sync); the lockup wordmark "mērķis" is
-// Bricolage Grotesque ExtraBold — live text in the app, outlines here for the README files.
+// Regenerate: cd frontend && npm i --no-save @resvg/resvg-js@2 && node scripts/build-logo.mjs
+// Builds every brand asset (v2.2): one plain white "m" on a blurred piece of the day photo (scripts/logo-bg.jpg,
+// cut from public/scenes/day-tall.webp with ffmpeg crop + gblur). Same path as components/LogoMark.vue — keep in sync.
 import fs from 'node:fs'
 import path from 'node:path'
-import opentype from 'opentype.js'
 import { Resvg } from '@resvg/resvg-js'
 
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
-const LAV = '#cbbcff'
-const BUTTER = '#ffe27a'
-const INK = '#17171c'
-const PAPER = '#f3efe7'
 
-/* ---------- The sticker (viewBox 0 0 52 52) ---------- */
-const sticker = (x = 0, y = 0, k = 1) =>
-  `<g transform="translate(${x} ${y}) scale(${k})">` +
-  `<g transform="rotate(-8 26 26)"><rect x="4" y="4" width="44" height="44" rx="15" fill="${LAV}" stroke="${INK}" stroke-width="2.5"/>` +
-  `<path d="M14.5 34V23.5c0-2.4 1.8-4.2 4-4.2s4 1.8 4 4.2V34M22.5 23.5c0-2.4 1.8-4.2 4-4.2s4 1.8 4 4.2V34" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/></g>` +
-  `<circle cx="40" cy="36" r="6.5" fill="${BUTTER}" stroke="${INK}" stroke-width="2.5"/></g>`
-const markSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">${sticker()}</svg>`
-
-/** Square icon: background + sticker centred at `scale` of the side. */
-const iconSvg = ({ bg = null, scale = 0.62 } = {}) => {
-  const S = 100
-  const k = (S * scale) / 52
-  const o = (S - 52 * k) / 2
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}">${bg ? `<rect width="${S}" height="${S}" fill="${bg}"/>` : ''}${sticker(o, o, k)}</svg>`
-}
-
-/* ---------- Wordmark outlines (README lockups) ---------- */
-const fontFile = (subset) =>
-  opentype.parse(fs.readFileSync(new URL(import.meta.resolve(`@fontsource/bricolage-grotesque/files/bricolage-grotesque-${subset}-800-normal.woff`))).buffer)
-const fonts = [fontFile('latin'), fontFile('latin-ext')]
-const glyphOf = (ch) => {
-  for (const f of fonts) {
-    const g = f.charToGlyph(ch)
-    if (g.index !== 0) return { f, g }
-  }
-  throw new Error(`No glyph for ${ch}`)
-}
-const SIZE = 40
-const TRACK = -0.045 * SIZE
-function wordPath(text, x0, baseline) {
-  let x = x0
-  return [...text]
-    .map((ch, i, all) => {
-      const { f, g } = glyphOf(ch)
-      const d = g.getPath(x, baseline, SIZE).toPathData(2)
-      x += g.advanceWidth * (SIZE / f.unitsPerEm) + (i < all.length - 1 ? TRACK : 0)
-      return d
-    })
-    .join('')
-}
-const word = wordPath('mērķis', 64, 38)
-const width = (() => {
-  let x = 0
-  const chars = [...'mērķis']
-  chars.forEach((ch, i) => {
-    const { f, g } = glyphOf(ch)
-    x += g.advanceWidth * (SIZE / f.unitsPerEm) + (i < chars.length - 1 ? TRACK : 0)
-  })
-  return Math.ceil(64 + x + 4)
-})()
-const lockup = (text) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 56">${sticker(2, 2)}<path d="${word}" fill="${text}"/></svg>`
+/* ---------- The mark: "m" on a 52 × 52 grid, optically centred ---------- */
+const BG = `data:image/jpeg;base64,${fs.readFileSync(new URL('./logo-bg.jpg', import.meta.url)).toString('base64')}`
+const M = 'M10 39V21a8 8 0 0 1 16 0V39M26 21a8 8 0 0 1 16 0V39'
+/** Photo tile with the letter at `scale`; `r` = corner radius (0 = full-bleed, the phone rounds it). */
+const tile = (scale, r) =>
+  '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 52 52">' +
+  `<clipPath id="c"><rect width="52" height="52" rx="${r}"/></clipPath>` +
+  `<image xlink:href="${BG}" width="52" height="52" clip-path="url(#c)"/>` +
+  `<path d="${M}" transform="translate(26 26) scale(${scale}) translate(-26 -26)" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>`
+const markSvg = tile(0.9, 13)
+const favSvg = tile(1, 12)
+const appSvg = tile(0.86, 0)
 
 /* ---------- Output ---------- */
-const png = (svg, size) => new Resvg(svg, { fitTo: { mode: 'width', value: size } }).render().asPng()
+const png = (source, size) => new Resvg(source, { fitTo: { mode: 'width', value: size } }).render().asPng()
 const write = (rel, data) => {
   const file = path.join(REPO, rel)
   fs.mkdirSync(path.dirname(file), { recursive: true })
@@ -76,12 +30,10 @@ const write = (rel, data) => {
 }
 
 // Brand files (README, anything outside the app).
-write('frontend/public/brand/logo-on-light.svg', lockup(INK))
-write('frontend/public/brand/logo-on-dark.svg', lockup(PAPER))
 write('frontend/public/brand/mark.svg', markSvg)
 
-// Favicon: the sticker on its own (it carries its ink outline, so it reads on light and dark tab bars).
-const fav = iconSvg({ scale: 0.96 })
+// Favicon: the mark on its own (the photo behind it reads on light and dark tab bars).
+const fav = favSvg
 write('frontend/public/favicon.svg', fav)
 write('frontend/public/favicon-32.png', png(fav, 32))
 
@@ -104,11 +56,11 @@ sizes.forEach(([s, buf], i) => {
 })
 write('frontend/public/favicon.ico', Buffer.concat([header, ...sizes.map(([, b]) => b)]))
 
-// Home-screen icons: paper full-bleed (iOS/Android round it), the sticker inside the maskable safe zone.
-const app = iconSvg({ bg: PAPER, scale: 0.6 })
+// Home-screen icons: the photo full-bleed (iOS/Android round it).
+const app = appSvg
 write('frontend/public/apple-touch-icon.png', png(app, 180))
 write('frontend/public/icon-192.png', png(app, 192))
 write('frontend/public/icon-512.png', png(app, 512))
 
-// Email header: the sticker, transparent, 3× its 64 px display size.
+// Email header: the rounded mark, 3× its 64 px display size.
 write('frontend/public/email/logo.png', png(markSvg, 192))

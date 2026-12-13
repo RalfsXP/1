@@ -46,7 +46,7 @@ const percent = computed(() => (props.total ? Math.round((props.done / props.tot
   flex: 1;
   height: 12px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--surface-2);
 }
 
@@ -56,8 +56,8 @@ const percent = computed(() => (props.total ? Math.round((props.done / props.tot
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 999px;
-  background: var(--accent);
+  border-radius: var(--r-ctl);
+  background: var(--select);
   transition: transform 0.6s var(--spring);
   animation: fill-in 0.9s var(--ease) backwards 0.15s;
 }

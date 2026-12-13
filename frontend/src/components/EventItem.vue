@@ -35,7 +35,7 @@ const when = computed(() =>
 <template>
   <li class="item" :class="{ past: days < 0 }">
     <button type="button" class="row" @click="emit('edit', occurrence)">
-      <span class="badge" :style="{ background: badge.color, color: readableOn(badge.color) }" aria-hidden="true">
+      <span class="badge" :style="{ background: `var(--gloss), ${badge.color}`, color: readableOn(badge.color) }" aria-hidden="true">
         <component :is="GOAL_ICONS[badge.icon] ?? GOAL_ICONS.calendar" />
       </span>
       <span class="body">
@@ -57,8 +57,9 @@ const when = computed(() =>
 
 <style scoped>
 .item {
-  border-radius: 24px;
-  background: var(--surface);
+  border-radius: var(--r-card);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
   box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
   transition: transform 0.25s var(--spring);
 }
@@ -68,7 +69,7 @@ const when = computed(() =>
 }
 
 .item.past {
-  background: transparent;
+  background: rgb(var(--glass-rgb) / 0.3);
   box-shadow: inset 0 0 0 1.5px var(--line);
 }
 
@@ -93,12 +94,14 @@ const when = computed(() =>
 }
 
 .badge {
+  position: relative;
+  box-shadow: var(--gloss-rim);
   display: grid;
   place-items: center;
   flex-shrink: 0;
   width: 46px;
   height: 46px;
-  border-radius: 16px;
+  border-radius: var(--r-ctl);
 }
 
 .past .badge {
@@ -147,7 +150,7 @@ const when = computed(() =>
 .pill {
   flex-shrink: 0;
   padding: 7px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--surface-2);
   color: var(--fg);
   font-size: 0.8rem;
@@ -172,7 +175,7 @@ const when = computed(() =>
   font-size: 1.75rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.035em;
 }
 
 .unit {

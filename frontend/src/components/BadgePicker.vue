@@ -79,7 +79,7 @@ const rainbow = computed(() => ({ background: `conic-gradient(${[...SWATCHES, SW
   padding: 0;
   border: 0;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
   cursor: pointer;
   transition: transform 0.3s var(--spring), box-shadow 0.2s;
 }
@@ -134,7 +134,7 @@ const rainbow = computed(() => ({ background: `conic-gradient(${[...SWATCHES, SW
   place-items: center;
   aspect-ratio: 1;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--r-ctl);
   background: var(--surface-2);
   color: var(--fg);
   cursor: pointer;
@@ -157,7 +157,7 @@ const rainbow = computed(() => ({ background: `conic-gradient(${[...SWATCHES, SW
 }
 
 .icon-choice[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--select);
+  color: var(--on-select);
 }
 </style>

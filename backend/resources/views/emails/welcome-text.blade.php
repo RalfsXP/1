@@ -5,7 +5,6 @@
 {{ __('mail.welcome.cta') }}: {{ $appUrl }}
 
 {{ __('mail.welcome.signoff') }}
-{{ __('mail.welcome.team') }}
 
 --
 {{ __('mail.welcome.footer', ['site' => 'merkis.app']) }}

@@ -785,8 +785,8 @@ onMounted(() => {
   place-items: center;
   width: 56px;
   height: 56px;
-  border-radius: 18px;
-  background: var(--lav);
+  border-radius: var(--r-ctl);
+  background: var(--gloss), var(--lav);
   color: var(--ink);
   transform: rotate(-6deg);
 }
@@ -806,8 +806,8 @@ onMounted(() => {
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--lav) var(--wash-strong), var(--surface));
-  color: var(--ink);
+  background: var(--surface-2);
+  color: var(--fg);
 }
 
 .pic img,
@@ -827,7 +827,7 @@ onMounted(() => {
 .pic.big {
   width: 104px;
   height: 104px;
-  box-shadow: 0 0 0 3px var(--ink);
+  box-shadow: 0 0 0 3px var(--line);
 }
 
 .pic.small {
@@ -839,7 +839,7 @@ onMounted(() => {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: var(--mint);
+  background: var(--gloss), var(--mint);
 }
 
 /* ---------- Top artists ---------- */
@@ -854,9 +854,10 @@ onMounted(() => {
   align-items: center;
   gap: 18px;
   padding: 16px;
-  border-radius: 24px;
-  background: var(--lav);
-  color: var(--ink);
+  border-radius: var(--r-card);
+  background: var(--sheen), color-mix(in srgb, var(--lav) 26%, transparent);
+  box-shadow: var(--rim), inset 0 0 0 1px var(--card-edge);
+  color: var(--fg);
   text-decoration: none;
   animation: rise 0.5s var(--spring) backwards;
 }
@@ -869,8 +870,8 @@ onMounted(() => {
 }
 
 .hero-text .chip {
-  background: var(--ink);
-  color: #fff;
+  background: var(--accent);
+  color: var(--ink);
 }
 
 .hero-text strong {
@@ -916,10 +917,10 @@ onMounted(() => {
   min-width: 26px;
   height: 26px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--accent);
   color: var(--on-accent);
-  box-shadow: 0 0 0 3px var(--surface);
+  box-shadow: var(--gloss-rim);
   font-size: 0.76rem;
   font-weight: 800;
 }
@@ -948,7 +949,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 6px 8px;
-  border-radius: 16px;
+  border-radius: var(--r-ctl);
   color: var(--fg);
   text-decoration: none;
   transition: background-color 0.2s;
@@ -1062,12 +1063,12 @@ onMounted(() => {
 
 .move-ic.up,
 .pill.up {
-  background: var(--mint);
+  background: var(--gloss), var(--mint);
 }
 
 .move-ic.down,
 .pill.down {
-  background: var(--peach);
+  background: var(--gloss), var(--peach);
 }
 
 .pills {
@@ -1081,7 +1082,7 @@ onMounted(() => {
 
 .pill {
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   color: var(--ink);
   font-size: 0.86rem;
   font-weight: 700;
@@ -1115,7 +1116,7 @@ onMounted(() => {
   min-width: 0;
   min-height: 92px;
   padding: 14px 16px;
-  border-radius: 20px;
+  border-radius: var(--r-ctl);
   background: var(--surface-2);
   color: var(--fg);
 }
@@ -1123,19 +1124,19 @@ onMounted(() => {
 .tile.sky,
 .tile.butter,
 .tile.mint {
-  color: var(--ink);
+  box-shadow: var(--rim);
 }
 
 .tile.sky {
-  background: var(--sky);
+  background: var(--sheen), color-mix(in srgb, var(--sky) 26%, transparent);
 }
 
 .tile.butter {
-  background: var(--butter);
+  background: var(--sheen), color-mix(in srgb, var(--butter) 26%, transparent);
 }
 
 .tile.mint {
-  background: var(--mint);
+  background: var(--sheen), color-mix(in srgb, var(--mint) 26%, transparent);
 }
 
 .tile-num,
@@ -1144,7 +1145,7 @@ onMounted(() => {
   font-size: 2rem;
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.035em;
 }
 
 .tile-text {
@@ -1211,7 +1212,7 @@ onMounted(() => {
   grid-column: 1 / -1;
   height: 10px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--surface-2);
 }
 
@@ -1219,7 +1220,7 @@ onMounted(() => {
   display: block;
   height: 100%;
   min-width: 10px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--butter);
   transform-origin: left;
   animation: grow-x 0.7s var(--spring) backwards;
@@ -1231,7 +1232,7 @@ onMounted(() => {
 }
 
 .hbars.mint .hb-bar {
-  background: var(--mint);
+  background: var(--gloss), var(--mint);
 }
 
 .hbars.mint li:first-child .hb-bar {
@@ -1352,12 +1353,12 @@ onMounted(() => {
 .note {
   margin: 0;
   padding: 12px 16px;
-  border-radius: 18px;
+  border-radius: var(--r-ctl);
   font-size: 0.92rem;
   font-weight: 600;
 }
 
 .note.bad {
-  background: color-mix(in srgb, var(--peach) var(--wash-strong), var(--surface));
+  background-color: color-mix(in srgb, var(--peach) var(--wash-strong), var(--surface));
 }
 </style>

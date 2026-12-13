@@ -72,7 +72,7 @@ function jump(id) {
 </template>
 
 <style scoped>
-/* Contents: wrapping white pills that jump to a topic. */
+/* Contents: glass blocks on the photo that jump to a topic. */
 .toc {
   display: flex;
   flex-wrap: wrap;
@@ -83,10 +83,11 @@ function jump(id) {
   min-height: 42px;
   padding: 0 16px;
   border: 0;
-  border-radius: 999px;
-  background: var(--surface);
+  border-radius: var(--r-ctl);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
   box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
-  color: var(--fg);
+  color: #ffffff;
   font-size: 0.88rem;
   font-weight: 700;
   cursor: pointer;
@@ -95,8 +96,7 @@ function jump(id) {
 
 @media (hover: hover) {
   .toc-link:hover {
-    background: var(--accent);
-    color: var(--on-accent);
+    background-color: var(--line);
   }
 }
 
@@ -108,8 +108,8 @@ function jump(id) {
 @media (max-width: 859px) {
   .toc {
     flex-wrap: nowrap;
-    margin: 0 -18px;
-    padding: 2px 18px 6px;
+    margin: 0 -16px;
+    padding: 0 16px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -147,12 +147,11 @@ function jump(id) {
   width: 32px;
   height: 32px;
   border-radius: 12px;
-  background: var(--topic-tint, var(--lav));
+  background: var(--gloss), var(--topic-tint, var(--lav));
   color: var(--ink);
   font-family: var(--font-display);
   font-size: 1rem;
   font-weight: 800;
-  transform: rotate(-6deg);
 }
 
 .topic:nth-of-type(5n + 2) { --topic-tint: var(--mint); }
@@ -218,8 +217,8 @@ function jump(id) {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 24px;
-  background: var(--bg);
+  border-radius: var(--r-card);
+  background: var(--surface-2);
   box-shadow: 0 12px 30px -16px rgb(0 0 0 / 0.35), 0 0 0 1px var(--line);
 }
 

@@ -10,7 +10,7 @@ import { todayISO } from '@/lib/timeLeft'
 import { addDays, isoWeek, periodEnd, periodLabel, periodStart, toISO } from '@/lib/periods'
 
 /**
- * Month grid (Monday first) with week numbers, on one white board. Days show their events and daily
+ * Month grid (Monday first) with week numbers, on one glass board. Days show their events and daily
  * goals as pastel chips on wide screens and coloured dots on phones; custom periods run as bands
  * through their days. Swipe sideways to change month (the page header has the arrows).
  */
@@ -179,13 +179,14 @@ const swipe = useSwipe((n) => emit('swipe', n))
 </template>
 
 <style scoped>
-/* The month sits on one white board. */
+/* The month sits on one glass board. */
 .board {
   min-width: 0;
   padding: 12px 8px 8px;
   overflow: hidden;
-  border-radius: 30px;
-  background: var(--surface);
+  border-radius: var(--r-card);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
   box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
   touch-action: pan-y;
 }
@@ -272,7 +273,7 @@ const swipe = useSwipe((n) => emit('swipe', n))
   height: 58px;
   padding: 4px 2px;
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--r-ctl);
   background: transparent;
   color: var(--fg);
   font-family: inherit;
@@ -296,7 +297,7 @@ const swipe = useSwipe((n) => emit('swipe', n))
 }
 
 .cell.selected {
-  background: color-mix(in srgb, var(--lav) var(--wash-strong), var(--surface));
+  background-color: color-mix(in srgb, var(--sky) var(--wash-strong), var(--surface));
 }
 
 .cell:focus-visible {
@@ -309,17 +310,17 @@ const swipe = useSwipe((n) => emit('swipe', n))
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: 10px;
   font-size: 0.95rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   transition: background-color 0.25s, color 0.25s;
 }
 
-/* Today: the ink disc. */
+/* Today: sky glass. */
 .today .num {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--select);
+  color: var(--on-select);
   font-weight: 800;
 }
 
@@ -378,12 +379,12 @@ const swipe = useSwipe((n) => emit('swipe', n))
 
 .span.first {
   margin-left: 8px;
-  border-radius: 999px 0 0 999px;
+  border-radius: 3px 0 0 3px;
 }
 
 .span.last {
   margin-right: 8px;
-  border-radius: 0 999px 999px 0;
+  border-radius: 0 3px 3px 0;
 }
 
 .span.done {
@@ -424,7 +425,7 @@ const swipe = useSwipe((n) => emit('swipe', n))
 
   @media (hover: hover) {
     .cell:hover {
-      background: color-mix(in srgb, var(--surface-2) 50%, var(--line));
+      background: var(--line);
     }
   }
 
@@ -434,7 +435,7 @@ const swipe = useSwipe((n) => emit('swipe', n))
   }
 
   .cell.selected {
-    background: color-mix(in srgb, var(--lav) var(--wash-strong), var(--surface));
+    background-color: color-mix(in srgb, var(--sky) var(--wash-strong), var(--surface));
     box-shadow: inset 0 0 0 2px var(--fg);
   }
 

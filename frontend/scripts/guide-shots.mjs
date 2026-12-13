@@ -58,6 +58,7 @@ await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints
 const PREP = `
   await document.fonts.ready;
   document.documentElement.classList.add('standalone');
+  document.documentElement.dataset.scene = 'day'; // the same photo in every shot, whatever the hour
   if (!document.getElementById('shot-style')) {
     const s = document.createElement('style'); s.id = 'shot-style';
     s.textContent = '*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;caret-color:transparent!important}#__vue-devtools-container__,[id^=__vue-devtools],.vue-devtools__anchor{display:none!important}';

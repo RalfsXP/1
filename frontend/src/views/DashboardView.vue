@@ -198,7 +198,7 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
     <p v-if="failed" class="empty-state" role="alert">{{ $t('auth.errorGeneric') }}</p>
 
     <div class="bento stagger">
-      <!-- Today (lavender) and yesterday: how much of the day's goals is done, as a filling ring. -->
+      <!-- Today (sky) and yesterday: how much of the day's goals is done, as a filling ring. -->
       <RouterLink
         v-for="ring in rings"
         :key="ring.key"
@@ -327,8 +327,9 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
   gap: 10px;
   min-width: 0;
   padding: 18px;
-  border-radius: 28px;
-  background: var(--surface);
+  border-radius: var(--r-card);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
   box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
   color: var(--fg);
 }
@@ -360,6 +361,10 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
   flex-shrink: 0;
 }
 
+.streak .tile-label svg {
+  color: var(--flag-high);
+}
+
 .tile-meta {
   font-family: var(--font-display);
   font-size: 1.2rem;
@@ -388,15 +393,14 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
   transform: scale(0.97);
 }
 
-/* Today: the lavender tile. */
+/* Today: sky-tinted glass. */
 .r-day {
-  background: var(--lav);
-  color: var(--ink);
+  background-color: color-mix(in srgb, var(--sky) var(--wash-strong), var(--surface));
 }
 
 .r-day .chip {
-  background: rgb(255 255 255 / 0.6);
-  color: var(--ink);
+  background: var(--wash-fill);
+  color: var(--fg);
 }
 
 /* The ring fills clockwise from 12 o'clock as goals get done (and sweeps in on load). */
@@ -433,18 +437,18 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
 }
 
 .r-day .ring-track {
-  stroke: rgb(255 255 255 / 0.55);
+  stroke: var(--line);
 }
 
 .ring-fill {
-  stroke: var(--accent);
+  stroke: var(--select);
   stroke-linecap: round;
   transition: stroke-dashoffset 0.8s var(--spring);
   animation: sweep 1.1s var(--ease) backwards 0.2s;
 }
 
 .r-day .ring-fill {
-  stroke: var(--ink);
+  stroke: #ffffff;
 }
 
 .r-yesterday .ring-fill {
@@ -470,7 +474,7 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
   font-size: 2.2rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.035em;
 }
 
 .r-yesterday .ring-value {
@@ -479,14 +483,14 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
 
 .of {
   margin-left: 1px;
-  opacity: 0.55;
+  opacity: 0.85;
   font-size: 0.55em;
   font-weight: 700;
   letter-spacing: 0;
 }
 
 .ring-percent {
-  opacity: 0.65;
+  opacity: 0.9;
   font-size: 0.8rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -505,13 +509,13 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
 }
 
 .ring-done {
-  opacity: 0.7;
+  opacity: 0.9;
   font-size: 0.85rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Streak (butter) ---------- */
+/* ---------- Streak ---------- */
 .streak {
   grid-column: span 2;
   display: grid;
@@ -519,8 +523,6 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   gap: 6px 14px;
-  background: var(--butter);
-  color: var(--ink);
 }
 
 .streak .tile-top {
@@ -534,7 +536,7 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
   font-size: 4.2rem;
   font-weight: 800;
   line-height: 0.85;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
   animation: pop 0.6s var(--spring) backwards 0.3s;
 }
@@ -545,7 +547,7 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
   padding-bottom: 6px;
   font-size: 0.85rem;
   font-weight: 600;
-  opacity: 0.75;
+  opacity: 0.9;
   line-height: 1.3;
 }
 
@@ -562,20 +564,20 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: rgb(23 23 28 / 0.12);
+  background: var(--surface-2);
   font-size: 0.68rem;
   font-weight: 800;
 }
 
 .streak-day.none {
   background: transparent;
-  box-shadow: inset 0 0 0 1.5px rgb(23 23 28 / 0.18);
+  box-shadow: inset 0 0 0 1.5px var(--line);
   opacity: 0.6;
 }
 
 .streak-day.on {
-  background: var(--ink);
-  color: var(--butter);
+  background: var(--butter);
+  color: var(--ink);
 }
 
 .streak-day svg {
@@ -601,7 +603,7 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
   grid-column: span 2;
 }
 
-/* Rounded pill bars, no axis; today in lavender, the rest a quiet fill. */
+/* Slim bars, no axis; today in sky blue, the rest clear glass. */
 .bars {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -631,9 +633,10 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
 
 .bar {
   display: block;
-  width: min(28px, 74%);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--lav) var(--wash-strong), var(--surface));
+  width: min(22px, 60%);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.34);
+  box-shadow: inset 0 1px 0.5px rgb(255 255 255 / 0.5);
   transform-origin: bottom;
   transition: height 0.5s var(--ease), background-color 0.2s;
   animation: grow 0.7s var(--spring) backwards;
@@ -648,12 +651,12 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
 @media (hover: hover) {
   .bar-slot:hover .bar,
   .bar-slot:focus-visible .bar {
-    background: var(--lav);
+    background: var(--sky);
   }
 }
 
 .bar-slot.today .bar {
-  background: var(--accent);
+  background: var(--sky);
 }
 
 .bar-label {
@@ -704,6 +707,7 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
 /* Rows sit on the tile: quiet fills instead of their own cards. */
 .up-list :deep(.item) {
   background: var(--surface-2);
+  backdrop-filter: none;
   box-shadow: none;
 }
 
@@ -733,7 +737,7 @@ const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() =>
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 50%;
+  border-radius: 10px;
   background: var(--surface-2);
   color: var(--fg);
   transition: transform 0.25s var(--spring);

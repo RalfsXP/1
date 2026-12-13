@@ -255,7 +255,7 @@ const swipe = useSwipe(go)
   display: grid;
   gap: 10px;
   padding: 12px;
-  border-radius: 24px;
+  border-radius: var(--r-card);
   background: var(--surface-2);
   user-select: none;
 }
@@ -315,8 +315,8 @@ const swipe = useSwipe(go)
   height: 36px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: var(--surface);
+  border-radius: 10px;
+  background: var(--surface-2);
   color: var(--fg);
   cursor: pointer;
   transition: transform 0.25s var(--spring);
@@ -377,13 +377,13 @@ const swipe = useSwipe(go)
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
+  border-radius: 10px;
   transition: background-color 0.15s, color 0.15s, transform 0.25s var(--spring);
 }
 
 @media (hover: hover) {
   .cell:not(:disabled):hover .num {
-    background: var(--surface);
+    background: var(--surface-2);
   }
 }
 
@@ -396,33 +396,33 @@ const swipe = useSwipe(go)
   font-weight: 800;
 }
 
-/* Bands (lavender): selection (strong), later repeats (medium), hover preview (faint). */
+/* Bands (sky): selection (strong), later repeats (medium), hover preview (faint). */
 .cell.sel {
-  background: var(--lav);
+  background: var(--select);
   color: var(--ink);
 }
 
 .cell.series {
-  background: color-mix(in srgb, var(--lav) var(--wash-strong), transparent);
+  background: color-mix(in srgb, var(--sky) var(--wash-strong), transparent);
 }
 
 .cell.pre {
-  background: color-mix(in srgb, var(--lav) var(--wash), transparent);
+  background: color-mix(in srgb, var(--sky) var(--wash), transparent);
 }
 
 .cell.round-l {
-  border-top-left-radius: 20px;
-  border-bottom-left-radius: 20px;
+  border-top-left-radius: 12px;
+  border-bottom-left-radius: 12px;
 }
 
 .cell.round-r {
-  border-top-right-radius: 20px;
-  border-bottom-right-radius: 20px;
+  border-top-right-radius: 12px;
+  border-bottom-right-radius: 12px;
 }
 
 .cell.dot .num {
-  background: var(--ink);
-  color: #ffffff;
+  background: #ffffff;
+  color: var(--ink);
   font-weight: 800;
   animation: pop 0.35s var(--spring);
 }
@@ -442,8 +442,8 @@ const swipe = useSwipe(go)
 .month {
   height: 44px;
   border: 0;
-  border-radius: 14px;
-  background: var(--surface);
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
   color: var(--fg);
   font-size: 0.8rem;
   font-weight: 700;
@@ -452,12 +452,12 @@ const swipe = useSwipe(go)
 }
 
 .month.sel {
-  background: var(--lav);
+  background: var(--select);
   color: var(--ink);
 }
 
 .month.series {
-  background: color-mix(in srgb, var(--lav) var(--wash-strong), var(--surface));
+  background-color: color-mix(in srgb, var(--sky) var(--wash-strong), transparent);
 }
 
 .month:focus-visible,

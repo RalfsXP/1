@@ -3,12 +3,12 @@ import { onBeforeUnmount, onMounted } from 'vue'
 import { reducedMotion } from '@/lib/motion'
 
 /*
- * Intro of /music and /spotify (v2.0, ~3 s, every visit, tap to skip): the mērķis sticker shrinks into the label of a vinyl record that spins
- * up, its butter dot pops off as the first note, pastel notes float up out of the record and rings pulse to the beat;
+ * Intro of /music and /spotify (v2.0, ~3 s, every visit, tap to skip): the white "m" shrinks onto the middle of a vinyl record that spins
+ * up, pastel notes float up out of the record and rings pulse to the beat;
  * then it all leaves and the page (already loading underneath) shows. SVG + CSS keyframes (transform/opacity only).
  * Not Spotify's logo on purpose: their brand rules forbid recolouring or altering it.
  *
- * Timeline: 0–0.45 s sticker pops in · 0.6–1.1 s it shrinks into the label while the record grows behind it ·
+ * Timeline: 0–0.45 s "m" pops in · 0.6–1.1 s it shrinks into the label while the record grows behind it ·
  * 0.95–2.65 s record spins · 1.0–2.6 s notes rise, rings pulse · 2.55 s everything leaves · 3.15 s done.
  */
 const emit = defineEmits(['done'])
@@ -59,7 +59,7 @@ const NOTES = [
       <circle class="ring r3" cx="120" cy="190" r="72" />
 
       <g class="spin">
-        <!-- The record: grows in behind the sticker. -->
+        <!-- The record: grows in behind the "m". -->
         <g class="record">
           <circle cx="120" cy="190" r="72" class="vinyl" />
           <circle cx="120" cy="190" r="64" class="groove" />
@@ -71,19 +71,9 @@ const NOTES = [
           <path class="sheen" d="M120 190L171 241A72 72 0 0 1 120 262Z" />
         </g>
 
-        <!-- The sticker, which becomes the record's label. -->
+        <!-- The "m", which ends up in the middle of the record. -->
         <g class="label">
-          <g transform="translate(120 190) rotate(-8) scale(2) translate(-26 -26)">
-            <rect x="4" y="4" width="44" height="44" rx="15" class="tile" />
-            <path class="m" d="M14.5 34V23.5c0-2.4 1.8-4.2 4-4.2s4 1.8 4 4.2V34M22.5 23.5c0-2.4 1.8-4.2 4-4.2s4 1.8 4 4.2V34" />
-          </g>
-        </g>
-      </g>
-
-      <!-- The butter dot pops off the sticker and floats away as the first note. -->
-      <g class="dot-fly">
-        <g transform="translate(120 190) scale(2) translate(-26 -26)">
-          <circle class="dot" cx="40" cy="36" r="6.5" />
+          <path class="m" transform="translate(120 190) scale(2) translate(-26 -26)" d="M10 39V21a8 8 0 0 1 16 0V39M26 21a8 8 0 0 1 16 0V39" />
         </g>
       </g>
 
@@ -109,7 +99,8 @@ const NOTES = [
   place-items: center;
   width: 100vw;
   height: var(--app-h);
-  background: var(--bg);
+  background: rgb(var(--glass-rgb) / 0.55);
+  backdrop-filter: blur(40px) saturate(1.6);
   cursor: pointer;
   animation: intro-out 0.35s ease 2.8s forwards;
 }
@@ -122,27 +113,15 @@ const NOTES = [
     stage-out 0.4s var(--ease) 2.55s forwards;
 }
 
-/* ---------- Sticker (same look as LogoMark) ---------- */
-.tile {
-  fill: var(--lav);
-  stroke: var(--ink);
-  stroke-width: 2.5;
-}
-
+/* ---------- The "m" (same path as LogoMark) ---------- */
 .m {
   fill: none;
-  stroke: var(--ink);
-  stroke-width: 3.6;
+  stroke: #ffffff;
+  stroke-width: 7;
   stroke-linecap: round;
 }
 
-.dot {
-  fill: var(--butter);
-  stroke: var(--ink);
-  stroke-width: 2.5;
-}
-
-/* ---------- Sticker → label, record grows behind it, then it spins ---------- */
+/* ---------- The "m" → label, record grows behind it, then it spins ---------- */
 .label {
   transform: scale(0.42);
   transform-box: view-box;
@@ -200,29 +179,6 @@ const NOTES = [
 .sheen {
   fill: var(--paper);
   opacity: 0.1;
-}
-
-/* ---------- Dot pops off ---------- */
-.dot-fly {
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: dot-fly 0.75s var(--ease) 0.62s backwards;
-}
-
-@keyframes dot-fly {
-  from {
-    opacity: 1;
-    transform: none;
-  }
-  35% {
-    opacity: 1;
-    transform: translate(10px, -26px) scale(1.25);
-  }
-  to {
-    opacity: 0;
-    transform: translate(24px, -96px) scale(0.6);
-  }
 }
 
 /* ---------- Notes float up with a sway (pastel heads, lines in --fg: ink on light, cream on dark) ---------- */

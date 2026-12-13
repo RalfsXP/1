@@ -22,15 +22,14 @@ import {
 } from '@heroicons/vue/24/outline'
 import { SWATCHES, readableOn } from '@/lib/goals'
 import { t } from '@/lib/i18n'
-import { theme } from '@/lib/theme'
 import { getBoard, saveBoard } from '@/lib/whiteboards'
 
 /*
  * Freeform board on Fabric.js: pen, eraser, text, sticky notes, shapes and
  * arrows; pan/zoom (wheel, trackpad, two fingers); undo/redo; autosave.
  *
- * Ink is stored as black and drawn white in dark mode (swapped on load, theme
- * change and save), so boards read in both themes and previews are always
+ * Ink is stored as black and drawn white on the glass board (swapped on load
+ * and save), so boards read in both themes and previews are always
  * black-on-white. Sticky notes keep their own colours.
  */
 
@@ -98,7 +97,7 @@ let canvas = null
 let restoring = false // loading a snapshot: don't record history
 let drafting = false // a shape is being dragged out: don't record each frame
 
-const isDark = () => theme.value === 'dark'
+const isDark = () => true // glass is dark in both themes, so ink is always drawn white
 const ink = () => (isDark() ? INK_DARK : INK_LIGHT)
 const paint = (c) => (c === 'ink' ? ink() : c)
 const isNote = (o) => o instanceof StickyNote || o.type === 'StickyNote'
@@ -290,12 +289,6 @@ watch(color, (c) => {
   })
   canvas.requestRenderAll()
   commit()
-})
-
-watch(theme, (next) => {
-  if (!canvas) return
-  canvas.getObjects().forEach((o) => swapInk(o, next === 'dark'))
-  applyTool()
 })
 
 /** Keep a newly placed text/note pinned at the tap point while it grows (default origin is centre). */
@@ -748,7 +741,8 @@ onBeforeUnmount(() => {
 .surface {
   position: absolute;
   inset: 0;
-  background-color: var(--bg);
+  background-color: rgb(var(--glass-rgb) / 0.58);
+  backdrop-filter: var(--blur-strong);
   background-image: radial-gradient(circle, var(--line) 1.2px, transparent 1.3px);
   background-size: 24px 24px;
   /* Our own gestures: no browser panning/zooming on the board. */
@@ -768,15 +762,14 @@ onBeforeUnmount(() => {
   gap: 4px;
   padding: 6px;
   border: 1px solid var(--card-edge);
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  border-radius: var(--r-card);
+  background: var(--glass-strong);
   box-shadow: var(--float-shadow);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: var(--blur);
 }
 
 .top {
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
 }
 
 .top {
@@ -840,7 +833,7 @@ onBeforeUnmount(() => {
   height: 36px;
   padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--surface-2);
   color: var(--fg);
   font-size: 0.78rem;
@@ -875,7 +868,7 @@ onBeforeUnmount(() => {
   height: 44px;
   flex-shrink: 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--r-ctl);
   background: transparent;
   color: var(--fg);
   cursor: pointer;
@@ -969,7 +962,8 @@ onBeforeUnmount(() => {
   right: 16px;
   left: 16px;
   z-index: 6;
-  background: var(--surface);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
 }
 
 @media (max-width: 860px) {

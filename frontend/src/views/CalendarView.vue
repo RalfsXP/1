@@ -313,6 +313,7 @@ function addEvent() {
 .cal-head {
   flex-wrap: wrap;
   row-gap: 14px;
+  padding-bottom: 22px;
 }
 
 .title-wrap {
@@ -322,7 +323,7 @@ function addEvent() {
 /* "November 2026" / "23–29 Nov  Week 48": one line; the chip sits beside the title. */
 .page-title {
   flex-wrap: nowrap;
-  font-size: clamp(2.1rem, 9.4vw, 3rem);
+  font-size: clamp(1.95rem, 8.6vw, 2.6rem);
   white-space: nowrap;
 }
 
@@ -355,11 +356,10 @@ function addEvent() {
 .strip {
   display: flex;
   gap: 8px;
-  margin: 0 -18px;
-  padding: 2px 18px 4px;
+  margin: 0 -16px;
+  padding: 2px 16px 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 24px), transparent);
 }
 
 .strip::-webkit-scrollbar {
@@ -371,7 +371,7 @@ function addEvent() {
   max-width: 70vw;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: none;
   cursor: pointer;
   -webkit-touch-callout: none;

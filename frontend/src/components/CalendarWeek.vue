@@ -90,7 +90,7 @@ const swipe = useSwipe((n) => emit('swipe', n))
               <button
                 type="button"
                 class="event"
-                :style="{ background: eventBadge(occ.event).color, color: readableOn(eventBadge(occ.event).color) }"
+                :style="{ background: `var(--gloss), ${eventBadge(occ.event).color}`, color: readableOn(eventBadge(occ.event).color) }"
                 @click="emit('edit-event', occ)"
               >
                 <component :is="GOAL_ICONS[eventBadge(occ.event).icon] ?? GOAL_ICONS.calendar" class="event-icon" aria-hidden="true" />
@@ -158,8 +158,9 @@ const swipe = useSwipe((n) => emit('swipe', n))
   grid-template-columns: 58px minmax(0, 1fr);
   gap: 4px 12px;
   padding: 12px 12px 12px 10px;
-  border-radius: 26px;
-  background: var(--surface);
+  border-radius: var(--r-card);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
   box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
   transition: box-shadow 0.25s var(--ease);
 }
@@ -183,7 +184,7 @@ const swipe = useSwipe((n) => emit('swipe', n))
   width: 54px;
   padding: 8px 0;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--r-ctl);
   background: var(--surface-2);
   color: var(--fg);
   cursor: pointer;
@@ -209,8 +210,8 @@ const swipe = useSwipe((n) => emit('swipe', n))
 }
 
 .today .date {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--select);
+  color: var(--on-select);
 }
 
 .today .dow {
@@ -227,7 +228,7 @@ const swipe = useSwipe((n) => emit('swipe', n))
   align-items: center;
   gap: 3px;
   padding: 4px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: var(--surface-2);
   font-size: 0.72rem;
   font-weight: 800;
@@ -255,6 +256,8 @@ const swipe = useSwipe((n) => emit('swipe', n))
 }
 
 .event {
+  position: relative;
+  box-shadow: var(--gloss-rim);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -263,7 +266,7 @@ const swipe = useSwipe((n) => emit('swipe', n))
   min-height: 44px;
   padding: 8px 12px 8px 10px;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--r-ctl);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
@@ -305,8 +308,8 @@ const swipe = useSwipe((n) => emit('swipe', n))
   align-items: center;
   min-height: 44px;
   padding: 4px 6px 4px 4px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--tint) var(--wash), var(--surface));
+  border-radius: var(--r-ctl);
+  background: color-mix(in srgb, var(--tint) var(--wash-strong), transparent);
   transition: background-color 0.3s var(--ease), transform 0.25s var(--spring);
 }
 
@@ -328,7 +331,7 @@ const swipe = useSwipe((n) => emit('swipe', n))
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--on-accent);
+  color: #ffffff;
   cursor: pointer;
 }
 
@@ -337,7 +340,7 @@ const swipe = useSwipe((n) => emit('swipe', n))
   grid-area: 1 / 1;
   width: 22px;
   height: 22px;
-  border: 2px solid color-mix(in srgb, var(--fg) 35%, transparent);
+  border: 2px solid color-mix(in srgb, var(--fg) 60%, transparent);
   border-radius: 50%;
   transition: border-color 0.2s, background-color 0.25s var(--ease), transform 0.3s var(--spring);
 }
@@ -349,8 +352,8 @@ const swipe = useSwipe((n) => emit('swipe', n))
 }
 
 .done .tick::before {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--tick);
+  background: var(--tick);
 }
 
 .ticked .tick::before {
@@ -408,8 +411,9 @@ const swipe = useSwipe((n) => emit('swipe', n))
     gap: 0;
     min-height: max(520px, calc(var(--app-h) - 300px));
     padding: 10px;
-    border-radius: 32px;
-    background: var(--surface);
+    border-radius: var(--r-sheet);
+    background: var(--glass);
+    backdrop-filter: var(--blur);
     box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
   }
 
@@ -423,9 +427,14 @@ const swipe = useSwipe((n) => emit('swipe', n))
     flex-direction: column;
     gap: 10px;
     padding: 8px 7px 12px;
-    border-radius: 24px;
+    border-radius: var(--r-card);
     background: transparent;
+    backdrop-filter: none;
     box-shadow: none;
+  }
+
+  .day:not(.today) {
+    border-radius: 0;
   }
 
   .day + .day {
@@ -433,7 +442,7 @@ const swipe = useSwipe((n) => emit('swipe', n))
   }
 
   .day.today {
-    background: color-mix(in srgb, var(--lav) var(--wash), var(--surface));
+    background: color-mix(in srgb, var(--sky) var(--wash), transparent);
   }
 
   .day.selected,
@@ -462,7 +471,7 @@ const swipe = useSwipe((n) => emit('swipe', n))
   }
 
   .today .date {
-    background: var(--accent);
+    background: var(--select);
   }
 
   .event {

@@ -22,14 +22,15 @@ import { LOCALES, locale } from '@/lib/i18n'
 </template>
 
 <style scoped>
-/* White pill; the chosen language is the ink pill. */
+/* Glass pill; the chosen language is the white one. */
 .lang {
   display: inline-flex;
   flex-shrink: 0;
   height: 44px;
   padding: 4px;
-  border-radius: 999px;
-  background: var(--surface);
+  border-radius: var(--r-ctl);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
   box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
 }
 
@@ -37,7 +38,7 @@ import { LOCALES, locale } from '@/lib/i18n'
   min-width: 36px;
   padding: 0 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   background: transparent;
   color: var(--muted);
   font-size: 0.75rem;

@@ -12,10 +12,11 @@ import { NAV_FOOT, NAV_MAIN } from '@/lib/nav'
 import { syncPush } from '@/lib/push'
 
 /**
- * Signed-in layout (v1.8).
- * Desktop: a header row — logo left, the pill nav centred, theme + account right; pages rise in.
- * Phones: a fixed opaque top bar (logo + theme; once you scroll, the page name slides into it like an
- * iOS large title) and one round menu button bottom-right that morphs into the menu (PhoneMenu).
+ * Signed-in layout (v2.2).
+ * The photo (App.vue .scenery) stays put behind everything; <main> scrolls its glass cards over it.
+ * Desktop: a header row — logo left, the nav centred, theme + account right; pages rise in.
+ * Phones: a fixed opaque top bar holding its own copy of the photo, so the page slides under it without a seam
+ * (logo + theme; once you scroll, the page name slides into it like an iOS large title) and one round menu button bottom-right that morphs into the menu (PhoneMenu).
  * Pages slide sideways in menu order. Only <main> scrolls; the page itself stays fixed.
  */
 const route = useRoute()
@@ -53,7 +54,7 @@ function onScroll(e) {
   if (ticking) return
   ticking = true
   requestAnimationFrame(() => {
-    scrolled.value = e.target.scrollTop > 64
+    scrolled.value = e.target.scrollTop > (isPhone.value ? 64 : 12)
     ticking = false
   })
 }
@@ -86,6 +87,7 @@ const resetScroll = () => {
 <template>
   <div class="shell">
     <header class="topbar" :class="{ scrolled }">
+      <div class="bar-scene" aria-hidden="true"><div class="scenery" /></div>
       <div class="left">
         <RouterLink :to="{ name: 'home' }" class="brand" :aria-label="$t('nav.home')">
           <AppLogo />
@@ -114,7 +116,7 @@ const resetScroll = () => {
       </div>
     </header>
 
-    <main ref="main" class="main" :class="{ 'with-menu': showMenu }" @scroll.passive="onScroll">
+    <main ref="main" class="main" :class="{ 'with-menu': showMenu, board: !showMenu }" @scroll.passive="onScroll">
       <RouterView v-slot="{ Component }">
         <Transition :name="viewTransition" mode="out-in" @after-leave="resetScroll">
           <component :is="Component" :key="viewKey" />
@@ -131,6 +133,8 @@ const resetScroll = () => {
   --bar-h: calc(max(8px, var(--top-inset)) + 60px);
   /* Gap under the menu button: the home indicator's safe area in the Home Screen app, a little air in a tab. */
   --dock-gap: max(14px, env(safe-area-inset-bottom));
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-rows: 1fr;
   height: 100vh;
@@ -138,9 +142,8 @@ const resetScroll = () => {
   overflow: hidden;
 }
 
-/* Phones: an opaque bar in the ground colour (no tint, no backdrop-filter — that also keeps iOS 26 from
-   adding its own blur over the Home Screen app). The ::after continues it a little lower and fades out,
-   so scrolled content slips under a soft edge. */
+/* Phones: an opaque bar (no backdrop-filter — that also keeps iOS 26 from adding its own blur over the Home
+   Screen app) showing the top of the same photo. Its plain colour is what Safari tints its status strip with. */
 .topbar {
   position: fixed;
   top: 0;
@@ -152,25 +155,44 @@ const resetScroll = () => {
   gap: 10px;
   height: var(--bar-h);
   padding: max(8px, var(--top-inset)) 18px 4px max(18px, env(safe-area-inset-left));
-  background: var(--bg);
+  background: rgb(var(--scrim));
 }
 
+.bar-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+/* The copy lines up with the photo behind the page: both start at the screen's top left. */
+.bar-scene .scenery {
+  position: absolute;
+  z-index: 0;
+}
+
+/* Once content slides under it the bar shows as glass: a light film and a bright lower edge. */
 .topbar::after {
   content: '';
   position: absolute;
-  top: 100%;
-  right: 0;
-  left: 0;
-  height: 22px;
-  background: linear-gradient(var(--bg), transparent);
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(rgb(255 255 255 / 0.02), rgb(255 255 255 / 0.12));
+  box-shadow: inset 0 -1px 0 var(--line);
+  opacity: 0;
+  transition: opacity 0.25s ease;
   pointer-events: none;
+}
+
+.topbar.scrolled::after {
+  opacity: 1;
 }
 
 .brand {
   display: block;
   border-radius: 12px;
   color: var(--fg);
-  font-size: 1.3rem;
+  font-size: 1.45rem;
   text-decoration: none;
   transition: transform 0.25s var(--spring);
 }
@@ -203,8 +225,9 @@ const resetScroll = () => {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: var(--peach);
-  box-shadow: 0 0 0 3px var(--surface);
+  background: var(--accent);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--card-shadow);
   color: var(--ink);
   font-family: var(--font-display);
   font-size: 1.15rem;
@@ -215,12 +238,12 @@ const resetScroll = () => {
 
 @media (hover: hover) {
   .avatar:hover {
-    transform: rotate(-6deg) scale(1.05);
+    transform: scale(1.05);
   }
 }
 
 .avatar.active {
-  box-shadow: 0 0 0 3px var(--fg);
+  box-shadow: 0 0 0 2px rgb(var(--scrim)), 0 0 0 4px #ffffff;
 }
 
 .main {
@@ -274,36 +297,9 @@ const resetScroll = () => {
   transform: translate(-50%, -6px);
 }
 
-/* The wordmark gives way to the page name; the logo sticker stays. */
-.brand :deep(.word) {
-  transition: opacity 0.25s ease, transform 0.35s var(--ease);
-}
-
-.topbar.scrolled .brand :deep(.word) {
-  opacity: 0;
-  transform: translateX(-6px);
-}
-
-/* A soft line under the bar once content runs beneath it. */
-.topbar::before {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 1px;
-  background: var(--line);
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.topbar.scrolled::before {
-  opacity: 1;
-}
-
 /* Page changes: the old view fades, the new one rises in. */
 .view-enter-active {
-  transition: opacity 0.3s var(--ease), transform 0.4s var(--ease);
+  transition: opacity 0.14s ease, transform 0.4s var(--ease);
 }
 
 .view-leave-active {
@@ -322,7 +318,7 @@ const resetScroll = () => {
 /* Phones: pages slide sideways in menu order (the old one drifts off, the new one glides in). */
 .view-next-enter-active,
 .view-prev-enter-active {
-  transition: opacity 0.3s ease, transform 0.45s var(--sheet-ease);
+  transition: opacity 0.14s ease, transform 0.45s var(--sheet-ease);
 }
 
 .view-next-leave-active,
@@ -352,20 +348,29 @@ const resetScroll = () => {
 
 @media (min-width: 860px) {
   .shell {
-    grid-template-rows: auto minmax(0, 1fr);
+    --bar-h: 84px;
   }
 
   /* Desktop: a header row over the content — logo left, nav centred, controls right. */
   .topbar {
-    position: static;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
-    height: auto;
-    padding: 20px 32px 16px;
+    padding: 12px 32px;
     background: none;
   }
 
-  .topbar::after {
+  /* Real glass here: pages blur as they pass under it. */
+  .bar-scene {
+    backdrop-filter: var(--blur-strong);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  .topbar.scrolled .bar-scene {
+    opacity: 1;
+  }
+
+  .bar-scene .scenery {
     display: none;
   }
 
@@ -376,8 +381,11 @@ const resetScroll = () => {
   .version {
     display: block;
     padding: 5px 9px;
-    border-radius: 999px;
-    background: var(--surface-2);
+    border-radius: 8px;
+    background: var(--glass);
+    backdrop-filter: var(--blur);
+    box-shadow: var(--rim);
+    color: #ffffff;
   }
 
   .topnav {
@@ -392,16 +400,11 @@ const resetScroll = () => {
     display: grid;
   }
 
-  .main {
-    padding-top: 0;
-  }
-
   .main.with-menu {
     padding-bottom: 0;
   }
 
-  .bar-title,
-  .topbar::before {
+  .bar-title {
     display: none;
   }
 }

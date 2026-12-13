@@ -73,7 +73,7 @@ function edit(occurrence) {
     </div>
 
     <button v-if="hero" type="button" class="hero rise" @click="edit(hero)">
-      <span class="hero-badge" :style="{ background: eventBadge(hero.event).color, color: readableOn(eventBadge(hero.event).color) }">
+      <span class="hero-badge" :style="{ background: `var(--gloss), ${eventBadge(hero.event).color}`, color: readableOn(eventBadge(hero.event).color) }">
         <component :is="GOAL_ICONS[eventBadge(hero.event).icon] ?? GOAL_ICONS.calendar" aria-hidden="true" />
       </span>
       <span class="hero-body">
@@ -106,7 +106,7 @@ function edit(occurrence) {
 </template>
 
 <style scoped>
-/* The next event: an ink card with a big countdown. */
+/* The next event: a sky-tinted glass card with a big countdown. */
 .hero {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -115,9 +115,11 @@ function edit(occurrence) {
   width: 100%;
   padding: 20px 22px 20px 18px;
   border: 0;
-  border-radius: 30px;
-  background: var(--dock);
-  box-shadow: var(--float-shadow);
+  border-radius: var(--r-card);
+  background: var(--glass);
+  background-color: color-mix(in srgb, var(--sky) var(--wash-strong), var(--surface));
+  backdrop-filter: var(--blur);
+  box-shadow: var(--float-shadow), inset 0 0 0 1px var(--card-edge);
   color: #ffffff;
   font-family: inherit;
   text-align: left;
@@ -136,11 +138,13 @@ function edit(occurrence) {
 }
 
 .hero-badge {
+  position: relative;
+  box-shadow: var(--gloss-rim);
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
   animation: pop 0.6s var(--spring) backwards 0.2s;
 }
 
@@ -156,9 +160,10 @@ function edit(occurrence) {
 }
 
 .hero-kicker {
-  color: rgb(255 255 255 / 0.6);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
 .hero-title {
@@ -175,7 +180,6 @@ function edit(occurrence) {
 }
 
 .hero-when {
-  color: rgb(255 255 255 / 0.65);
   font-size: 0.85rem;
   font-weight: 500;
 }
@@ -195,13 +199,12 @@ function edit(occurrence) {
   font-family: var(--font-display);
   font-size: 3.4rem;
   font-weight: 800;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
 }
 
 .hero-unit {
   margin-top: 6px;
-  color: rgb(255 255 255 / 0.65);
   font-size: 0.8rem;
   font-weight: 600;
 }
@@ -209,8 +212,9 @@ function edit(occurrence) {
 .hero-pill {
   white-space: nowrap;
   padding: 8px 14px;
-  border-radius: 999px;
-  background: var(--lav);
+  border-radius: var(--r-ctl);
+  background: var(--accent);
+  box-shadow: var(--gloss-rim);
   color: var(--ink);
   font-size: 0.85rem;
   font-weight: 800;

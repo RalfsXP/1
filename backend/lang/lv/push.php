@@ -11,5 +11,5 @@ return [
         'body' => 'Vai izpildīji visus šodienas mērķus?',
     ],
     'test_title' => 'Paziņojumi ieslēgti',
-    'test_body' => 'Merkis atgādinās plkst. 9:00 un 21:00.',
+    'test_body' => 'Atgādinājumi pienāks plkst. 9:00 un 21:00.',
 ];

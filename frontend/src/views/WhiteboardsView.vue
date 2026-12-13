@@ -173,8 +173,9 @@ function edited(iso) {
   grid-template-rows: auto auto;
   padding: 8px;
   border: 1px solid var(--card-edge);
-  border-radius: 24px;
-  background: var(--surface);
+  border-radius: var(--r-card);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
   box-shadow: var(--card-shadow);
   transition: border-color 0.2s;
 }
@@ -192,7 +193,7 @@ function edited(iso) {
   place-items: center;
   overflow: hidden;
   aspect-ratio: 6 / 5;
-  border-radius: 18px;
+  border-radius: var(--r-ctl);
   background: #ffffff;
 }
 

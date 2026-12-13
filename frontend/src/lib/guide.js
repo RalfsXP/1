@@ -24,9 +24,9 @@ export const GUIDE = [
     title: 'Find your way around',
     shots: [{ name: 'menu', alt: 'The menu opened from the round button' }],
     steps: [
-      'On a phone, tap the round dark button in the bottom-right corner: it opens into the menu. At the top is the button to add something to the page you are on (**New goal** or **New event**), then **Overview**, **Calendar**, **Goals**, **Events**, **Music** and **Spotify**, the goal categories, and **Guide**, **Settings** and **Log out**. Tap **×**, or anywhere outside it, to close it.',
+      'On a phone, tap the round glass button in the bottom-right corner: it opens into the menu. At the top is the button to add something to the page you are on (**New goal** or **New event**), then **Overview**, **Calendar**, **Goals**, **Events**, **Music** and **Spotify**, the goal categories, and **Guide**, **Settings** and **Log out**. Tap **×**, or anywhere outside it, to close it.',
       'On a computer, the same pages sit in the bar at the top, and each page has its own **New goal** / **New event** button next to its title. Tap your initial in the top-right corner for **Settings**.',
-      'Tap the **mērķis** logo to go back to the Overview. When you scroll down, the page name moves into the bar at the top.',
+      'Tap the logo to go back to the Overview. When you scroll down, the page name moves into the bar at the top.',
       'The sun / moon button in the top-right corner switches between light and dark mode.',
     ],
   },
@@ -38,7 +38,7 @@ export const GUIDE = [
       '**Goals today** shows how many of today’s daily goals are done as a ring that fills up. When everything is done, it closes with a check mark.',
       '**Goals yesterday** shows how yesterday went. Tap either ring to open those daily goals.',
       '**Streak** counts the days in a row on which every daily goal was done. Days without daily goals don’t break it. The dots show the last 7 days.',
-      '**Completed · last 7 days** counts the goals you finished each day. Tap a bar to see its number; today is the dark bar.',
+      '**Completed · last 7 days** counts the goals you finished each day. Tap a bar to see its number; today is the blue bar.',
       '**Coming up** shows your next three events with their countdowns. The arrow opens **Events**.',
       '**In focus now** lists what needs attention: overdue goals first, then everything that is open right now. Tick goals off right there.',
       '**Calendar** at the top of that list opens the calendar.',
@@ -73,7 +73,7 @@ export const GUIDE = [
     ],
     steps: [
       'The card at the top shows the period (Today, This week…) and a progress bar. Use the arrows to look at earlier or later periods, and tap **Today** to come back.',
-      'On a phone, tap a goal to mark it done and tap it again to undo. On a computer, click the circle. Done goals take on their badge colour.',
+      'On a phone, tap a goal to mark it done and tap it again to undo. On a computer, click the circle. Done goals fade and get crossed out.',
       'Finished goals move to **Completed** with the time you finished them, and whether that was early, on time or late.',
       'A repeating goal is completed separately every time it comes round, so ticking off today doesn’t touch tomorrow.',
       'To edit a goal, hold it on a phone or click its name on a computer. Change anything and tap **Save**.',
@@ -88,7 +88,7 @@ export const GUIDE = [
       { name: 'custom', alt: 'Custom goals with their date ranges' },
     ],
     steps: [
-      'Switch categories with the pills at the top of **Goals**. **Week** goals run from Monday to Sunday; **Month** and **Year** goals cover the whole month or year. They work just like daily goals.',
+      'Switch categories with the tabs at the top of **Goals**. **Week** goals run from Monday to Sunday; **Month** and **Year** goals cover the whole month or year. They work just like daily goals.',
       'Every goal shows how much time is left, for example “in 3 days”.',
       '**Custom** goals cover any range of days you choose, like a renovation or a holiday. They don’t repeat.',
       'In the calendar, weekly goals show next to the week number, monthly and yearly goals above the month, and custom goals as a band across their days.',
@@ -120,7 +120,7 @@ export const GUIDE = [
     ],
     steps: [
       '**Events** lists birthdays, anniversaries, appointments and other dates, soonest first, with a countdown: today, tomorrow or the number of days left.',
-      'The next event sits at the top in a big dark card with its countdown.',
+      'The next event sits at the top in a big blue card with its countdown.',
       'To add one, open the menu and tap **New event** (on a computer: **New event** next to the title).',
       'Enter a **Name** and pick the **Date**.',
       'Add a **Time** if it has one. Leave it empty for an all-day event.',
@@ -152,7 +152,7 @@ export const GUIDE = [
     steps: [
       'Open merkis.app in Safari.',
       'Tap the **Share** button, then **Add to Home Screen**, then **Add**.',
-      'Open Merkis from its new icon. It fills the whole screen like an app. Log in once there and it remembers you.',
+      'Open the app from its new icon. It fills the whole screen like an app. Log in once there and it remembers you.',
     ],
   },
   {
@@ -160,7 +160,7 @@ export const GUIDE = [
     title: 'Notifications',
     shots: [{ name: 'notifications', alt: 'Settings: notifications switched on for this phone' }],
     steps: [
-      'On iPhone, notifications only work in the Home Screen app. Add Merkis to your Home Screen first (see **Use it like an app on iPhone**) and open it from there.',
+      'On iPhone, notifications only work in the Home Screen app. Add the app to your Home Screen first (see **Use it like an app on iPhone**) and open it from there.',
       'Open **Settings** and switch on **On this device**. Tap **Allow** when your phone asks.',
       'Every day you get **Good morning** at 9:00 and an **Evening check-in** at 21:00 (Latvian time), a reminder to see if all of today’s goals are done. Tap it to open your daily goals.',
       'Tap **Send a test** to check that it works.',

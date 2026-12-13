@@ -165,15 +165,16 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
   outline: none;
 }
 
-/* A white card that slides up over the dimmed page. */
+/* A sheet of glass that slides up over the dimmed page. */
 .sheet {
   display: flex;
   flex-direction: column;
   width: 100%;
   max-height: calc(var(--app-h) * 0.92);
-  border-radius: 32px 32px 0 0;
-  background: var(--surface);
-  box-shadow: 0 -16px 50px rgb(0 0 0 / 0.16), inset 0 0 0 1px var(--card-edge);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  background: var(--glass-strong);
+  backdrop-filter: var(--blur-strong);
+  box-shadow: var(--rim), 0 -16px 50px rgb(4 10 20 / 0.3), inset 0 0 0 1px var(--card-edge);
   color: var(--fg);
 }
 
@@ -264,7 +265,7 @@ h2 {
   .sheet {
     width: min(540px, 100%);
     max-height: min(calc(var(--app-h) * 0.88), 840px);
-    border-radius: 32px;
+    border-radius: var(--r-sheet);
   }
 
   .grabber {
