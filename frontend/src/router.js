@@ -6,7 +6,7 @@ import LandingView from './views/LandingView.vue'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'landing', component: LandingView },
+    { path: '/', alias: '/welcome', name: 'landing', component: LandingView },
     // Same view key for both: the page stays mounted and only the form swaps.
     { path: '/login', name: 'login', component: () => import('./views/AuthView.vue'), meta: { mode: 'login', guestOnly: true, viewKey: 'auth' } },
     { path: '/register', name: 'register', component: () => import('./views/AuthView.vue'), meta: { mode: 'register', guestOnly: true, viewKey: 'auth' } },
@@ -37,7 +37,8 @@ router.beforeEach(async (to) => {
     // API unreachable: treat as signed out rather than blocking navigation.
   }
 
-  if (to.meta.requiresAuth && !current) return { name: 'login' }
+  // Signed out (the Home Screen app always opens /home): the welcome page, with Log in and Sign up.
+  if (to.meta.requiresAuth && !current) return { name: 'landing' }
   if (to.meta.guestOnly && current) return { name: 'home' }
   // First planner page: wait for its data, so it shows complete.
   if (to.meta.requiresAuth) await prime(current.id)
