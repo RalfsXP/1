@@ -1,25 +1,22 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '@heroicons/vue/24/outline'
 import AnimatedList from '@/components/AnimatedList.vue'
 import CalendarMonth from '@/components/CalendarMonth.vue'
 import CalendarWeek from '@/components/CalendarWeek.vue'
-import EventForm from '@/components/EventForm.vue'
+import DateArrows from '@/components/DateArrows.vue'
 import EventItem from '@/components/EventItem.vue'
 import GoalBadge from '@/components/GoalBadge.vue'
-import GoalForm from '@/components/GoalForm.vue'
 import GoalItem from '@/components/GoalItem.vue'
 import HoldHint from '@/components/HoldHint.vue'
-import ProgressMeter from '@/components/ProgressMeter.vue'
-import { useAddAction } from '@/lib/addAction'
+import ScenePage from '@/components/ScenePage.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
+import { editGoal, newEvent, newGoal, useAdd } from '@/lib/editor'
 import { eventOccurrences, loadEvents } from '@/lib/events'
-import { badgeFor, loadRange, occurrencesBetween, refreshTick, setDone } from '@/lib/goals'
+import { badgeFor, loadRange, occurrencesBetween, refreshTick, toggleDone } from '@/lib/goals'
 import { t } from '@/lib/i18n'
 import { touchUI } from '@/lib/input'
-import { usePress } from '@/lib/press'
 import {
   PERIODS,
-  PERIOD_TO_ROUTE,
   addDays,
   isoWeek,
   parseISO,
@@ -30,10 +27,11 @@ import {
   shiftPeriod,
   toISO,
 } from '@/lib/periods'
+import { usePress } from '@/lib/press'
 import { todayISO } from '@/lib/timeLeft'
 
 /*
- * Calendar (v1.8): a Month board (with the selected day's panel) or a Week board, switched in the
+ * Calendar: a Month board (with the selected day's panel) or a Week board, switched in the
  * header and remembered. One selected day drives both: paging moves it, picking a day follows it.
  */
 const VIEW_KEY = 'merkis-cal-view'
@@ -57,7 +55,6 @@ const weekOf = (iso) => toISO(periodStart('week', iso))
 const selected = ref(todayISO.value)
 const month = ref(monthOf(selected.value))
 const weekStart = ref(weekOf(selected.value))
-const direction = ref('next')
 
 // Picking a day anywhere moves both boards to it.
 watch(selected, (iso) => {
@@ -67,7 +64,6 @@ watch(selected, (iso) => {
 
 /** Page the current board; the selection moves into the new page (today if it's there, else its first day). */
 function go(n) {
-  direction.value = n > 0 ? 'next' : 'prev'
   if (view.value === 'month') {
     const m = toISO(shiftPeriod('month', month.value, n))
     selected.value = monthOf(todayISO.value) === m ? todayISO.value : m
@@ -82,13 +78,11 @@ const isCurrent = computed(() =>
 )
 
 function goToday() {
-  direction.value = todayISO.value > selected.value ? 'next' : 'prev'
   selected.value = todayISO.value
 }
 
 // A week number in the month grid opens that week.
 function openWeek(monday) {
-  direction.value = 'next'
   selected.value = weekOf(todayISO.value) === monday ? todayISO.value : monday
   view.value = 'week'
 }
@@ -116,10 +110,9 @@ const groups = computed(() =>
       o.goal.period === period &&
       (period === 'custom' ? o.start <= selected.value && o.end >= selected.value : o.start === start),
     )
-    return { period, start: period === 'custom' ? undefined : start, items }
+    return { period, items }
   }).filter((g) => g.items.length),
 )
-const dayItems = computed(() => groups.value.flatMap((g) => g.items))
 
 /** Longer goals over the board: month view = month, year, custom; week view = week, month, custom. */
 const strip = computed(() => {
@@ -136,8 +129,8 @@ const strip = computed(() => {
 })
 
 // Strip badges: desktop click edits; touch tap ticks off, hold edits (same as goal rows).
-const press = usePress({ onTap: (occ) => toggle(occ), onHold: (occ) => edit(occ) })
-const onBadge = (e, occ) => (touchUI.value ? press.click(e, occ) : edit(occ))
+const press = usePress({ onTap: toggleDone, onHold: editGoal })
+const onBadge = (e, occ) => (touchUI.value ? press.click(e, occ) : editGoal(occ))
 
 /* ---------- Header ---------- */
 const title = computed(() =>
@@ -148,82 +141,43 @@ const title = computed(() =>
 const chip = computed(() =>
   view.value === 'month' ? month.value.slice(0, 4) : t('calendar.week', { n: isoWeek(parseISO(weekStart.value)) }),
 )
+const views = [
+  { value: 'month', label: t('calendar.monthView') },
+  { value: 'week', label: t('calendar.weekView') },
+]
 
-/* ---------- Forms ---------- */
-const formOpen = ref(false)
-const editing = ref(null)
-const formDefaults = ref({ period: 'day', date: selected.value })
+useAdd({
+  goal: () => newGoal({ period: 'day', date: selected.value }),
+  event: () => newEvent({ date: selected.value }),
+})
 
-function add() {
-  editing.value = null
-  formDefaults.value = { period: 'day', date: selected.value }
-  formOpen.value = true
-}
-useAddAction(add, 'goal.new')
-
-function edit(occurrence) {
-  editing.value = occurrence.goal
-  formOpen.value = true
-}
-
-const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() => {})
-
-const eventFormOpen = ref(false)
-const editingEvent = ref(null)
-function editEvent(occurrence) {
-  editingEvent.value = occurrence.event
-  eventFormOpen.value = true
-}
-function addEvent() {
-  editingEvent.value = null
-  eventFormOpen.value = true
-}
+// Until a day is picked she explains the page, then she sums up the picked day.
+const picked = ref(false)
+watch(selected, () => (picked.value = true))
+const say = computed(() => {
+  if (!picked.value) return t('buddy.calendar')
+  const n = dayEvents.value.length + occurrences.value.filter((o) => o.goal.period === 'day' && o.start === selected.value).length
+  return n ? t(n === 1 ? 'buddy.calendarOne' : 'buddy.calendarBusy', { n }) : t('buddy.calendarFree')
+})
 </script>
 
 <template>
-  <div class="page calendar-page" :class="`view-${view}`">
-    <header class="page-head cal-head">
-      <div class="title-wrap">
-        <h1 class="page-title">
-          <Transition :name="`title-${direction}`" mode="out-in">
-            <span :key="title" class="title-text">{{ title }}</span>
-          </Transition>
-          <span class="chip">{{ chip }}</span>
-        </h1>
-      </div>
+  <ScenePage wide :title="title" :say="say">
+    <template #title><span class="chip num">{{ chip }}</span></template>
 
-      <div class="page-actions cal-actions">
-        <div v-slide-pill class="segmented raised view-switch" role="group" :aria-label="$t('calendar.view')">
-          <button type="button" :aria-pressed="view === 'month'" @click="view = 'month'">{{ $t('calendar.monthView') }}</button>
-          <button type="button" :aria-pressed="view === 'week'" @click="view = 'week'">{{ $t('calendar.weekView') }}</button>
-        </div>
-        <Transition name="fade-pop">
-          <button v-if="!isCurrent" type="button" class="btn btn-ghost today-btn" @click="goToday">{{ $t('calendar.today') }}</button>
-        </Transition>
-        <div class="arrows">
-          <button type="button" class="icon-btn" :aria-label="$t('calendar.prev')" @click="go(-1)">
-            <ChevronLeftIcon aria-hidden="true" />
-          </button>
-          <button type="button" class="icon-btn" :aria-label="$t('calendar.next')" @click="go(1)">
-            <ChevronRightIcon aria-hidden="true" />
-          </button>
-        </div>
-        <button type="button" class="btn btn-ghost wide-only" @click="addEvent">
-          <PlusIcon aria-hidden="true" />{{ $t('events.new') }}
-        </button>
-        <button type="button" class="btn btn-primary wide-only" @click="add">
-          <PlusIcon aria-hidden="true" />{{ $t('goal.new') }}
-        </button>
-      </div>
-    </header>
+    <div class="tools">
+      <SegmentedControl v-model="view" class="views" :options="views" :label="$t('calendar.view')" />
+      <button type="button" class="btn btn-ghost" :disabled="isCurrent && selected === todayISO" @click="goToday">{{ $t('calendar.today') }}</button>
+      <DateArrows @go="go" />
+    </div>
 
-    <TransitionGroup v-if="strip.length" tag="div" name="row" class="strip">
+    <!-- Goals longer than a day that belong to this page. -->
+    <div v-if="strip.length" class="strip">
       <button
         v-for="occ in strip"
         :key="occ.key"
         type="button"
         class="strip-item"
-        :class="{ pressing: press.pressing.value === occ }"
         @pointerdown="touchUI && press.down($event, occ)"
         @pointermove="press.move"
         @pointerup="press.up"
@@ -233,317 +187,121 @@ function addEvent() {
       >
         <GoalBadge :title="occ.goal.title" v-bind="badgeFor(occ.goal)" :done="occ.done" />
       </button>
-    </TransitionGroup>
+    </div>
 
-    <Transition name="view-swap" mode="out-in">
-      <div v-if="view === 'month'" key="month" class="month-layout">
-        <CalendarMonth
-          :month="month"
-          :selected="selected"
-          :occurrences="occurrences"
-          :events="events"
-          :direction="direction"
-          @select="selected = $event"
-          @swipe="go"
-          @open-week="openWeek"
-        />
-
-        <section class="day-panel" :aria-label="periodLabel('day', selected)">
-          <header class="day-head">
-            <Transition name="fade" mode="out-in">
-              <h2 :key="selected" class="section-title day-title">{{ periodLabel('day', selected) }}</h2>
-            </Transition>
-            <button type="button" class="icon-btn add-day" :aria-label="$t('goal.new')" @click="add">
-              <PlusIcon aria-hidden="true" />
-            </button>
-          </header>
-
-          <ProgressMeter :done="dayItems.filter((o) => o.done).length" :total="dayItems.length" />
-          <HoldHint v-if="dayItems.length" />
-
-          <p v-if="!groups.length && !dayEvents.length" class="empty-state">{{ $t('goal.emptyDay') }}</p>
-
-          <div v-if="dayEvents.length" class="group">
-            <RouterLink class="section-label group-title" :to="{ name: 'events' }">{{ $t('events.title') }}</RouterLink>
-            <AnimatedList>
-              <EventItem v-for="occ in dayEvents" :key="occ.key" :occurrence="occ" compact @edit="editEvent" />
-            </AnimatedList>
-          </div>
-
-          <div v-for="group in groups" :key="group.period" v-reveal class="group">
-            <RouterLink
-              class="section-label group-title"
-              :to="{ name: 'goals', params: { period: PERIOD_TO_ROUTE[group.period] }, query: { date: group.start } }"
-            >
-              {{ $t(`periods.${group.period}`) }}
-            </RouterLink>
-            <AnimatedList>
-              <GoalItem v-for="occ in group.items" :key="occ.key" :occurrence="occ" @toggle="toggle" @edit="edit" />
-            </AnimatedList>
-          </div>
-        </section>
-      </div>
-
-      <CalendarWeek
-        v-else
-        key="week"
-        :start="weekStart"
+    <div v-if="view === 'month'" class="month">
+      <CalendarMonth
+        :month="month"
         :selected="selected"
         :occurrences="occurrences"
         :events="events"
-        :direction="direction"
         @select="selected = $event"
         @swipe="go"
-        @open="edit"
-        @toggle="toggle"
-        @edit-event="editEvent"
+        @open-week="openWeek"
       />
-    </Transition>
 
-    <GoalForm :open="formOpen" :goal="editing" :defaults="formDefaults" @close="formOpen = false" />
-    <EventForm :open="eventFormOpen" :event="editingEvent" :date="selected" @close="eventFormOpen = false" />
-  </div>
+      <section class="day" :aria-label="periodLabel('day', selected)">
+        <h2 class="day-title">{{ periodLabel('day', selected) }}</h2>
+        <HoldHint v-if="groups.length" />
+        <p v-if="!groups.length && !dayEvents.length" class="empty-state">{{ $t('goal.emptyDay') }}</p>
+
+        <div v-if="dayEvents.length" class="section">
+          <h3 class="section-title">{{ $t('events.title') }}</h3>
+          <AnimatedList :key="selected">
+            <EventItem v-for="occ in dayEvents" :key="occ.key" :occurrence="occ" compact />
+          </AnimatedList>
+        </div>
+
+        <div v-for="group in groups" :key="group.period" class="section">
+          <h3 class="section-title">
+            {{ $t(`periods.${group.period}`) }}<span class="count num">{{ group.items.filter((o) => o.done).length }}/{{ group.items.length }}</span>
+          </h3>
+          <AnimatedList :key="selected">
+            <GoalItem v-for="occ in group.items" :key="occ.key" :occurrence="occ" />
+          </AnimatedList>
+        </div>
+      </section>
+    </div>
+
+    <CalendarWeek
+      v-else
+      :start="weekStart"
+      :selected="selected"
+      :occurrences="occurrences"
+      :events="events"
+      @select="selected = $event"
+      @swipe="go"
+    />
+  </ScenePage>
 </template>
 
 <style scoped>
-.calendar-page {
-  max-width: 1440px;
-}
-
-.cal-head {
-  flex-wrap: wrap;
-  row-gap: 14px;
-  padding-bottom: 22px;
-}
-
-.title-wrap {
-  flex: 1 1 auto;
-}
-
-/* "November 2026" / "23–29 Nov  Week 48": one line; the chip sits beside the title. */
-.page-title {
-  flex-wrap: nowrap;
-  font-size: clamp(1.95rem, 8.6vw, 2.6rem);
-  white-space: nowrap;
-}
-
-.title-text {
-  display: inline-block;
-}
-
-.cal-actions {
-  flex-wrap: wrap;
-  width: 100%;
-}
-
-.view-switch {
-  flex: 1;
-}
-
-.arrows {
+.tools {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
 }
 
-.today-btn {
-  padding: 0 16px;
+.tools .btn {
+  padding: 0 14px;
 }
 
-.wide-only {
-  display: none;
+.views {
+  flex: 1;
+  max-width: 240px;
+  margin-right: auto;
 }
 
+/* One swipeable line on phones, wrapping on wide screens. */
 .strip {
   display: flex;
   gap: 8px;
-  margin: 0 -16px;
-  padding: 2px 16px 4px;
+  margin: -8px -16px;
+  padding: 0 16px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
-.strip::-webkit-scrollbar {
-  display: none;
-}
-
 .strip-item {
   flex-shrink: 0;
-  max-width: 70vw;
+  max-width: 280px;
   padding: 0;
   border: 0;
-  border-radius: var(--r-ctl);
+  border-radius: 18px;
   background: none;
-  cursor: pointer;
-  -webkit-touch-callout: none;
-  user-select: none;
-  transition: transform 0.25s var(--spring), opacity 0.15s;
 }
 
-@media (hover: hover) {
-  .strip-item:hover {
-    opacity: 0.85;
-  }
-}
-
-.strip-item:active {
-  transform: scale(0.95);
-}
-
-.strip-item.pressing {
-  transform: scale(0.94);
-  opacity: 0.8;
-  transition: transform 0.45s linear, opacity 0.45s linear;
-}
-
-.month-layout {
+.month,
+.day {
   display: grid;
-  gap: 20px;
+  gap: 22px;
+  align-content: start;
   min-width: 0;
 }
 
-.day-panel {
-  display: grid;
-  align-content: start;
-  gap: 14px;
-}
-
-.day-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.day-title {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
 }
 
 .day-title::first-letter {
   text-transform: uppercase;
 }
 
-.add-day {
-  display: none;
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-@media (hover: hover) {
-  .add-day:hover {
-    background: var(--accent);
-  }
-}
-
-.group {
-  display: grid;
-  gap: 8px;
-}
-
-.group-title {
-  padding: 0 4px;
-}
-
-@media (hover: hover) {
-  .group-title:hover {
-    color: var(--fg);
-  }
-}
-
-/* Title turns like a page when you move between months/weeks. */
-.title-next-enter-active,
-.title-prev-enter-active {
-  transition: transform 0.35s var(--ease), opacity 0.25s ease;
-}
-
-.title-next-leave-active,
-.title-prev-leave-active {
-  transition: transform 0.12s ease-in, opacity 0.12s ease-in;
-}
-
-.title-next-enter-from,
-.title-prev-leave-to {
-  transform: translateY(14px);
-  opacity: 0;
-}
-
-.title-next-leave-to,
-.title-prev-enter-from {
-  transform: translateY(-14px);
-  opacity: 0;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.15s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-.fade-pop-enter-active {
-  transition: transform 0.35s var(--spring), opacity 0.2s ease;
-}
-
-.fade-pop-leave-active {
-  transition: transform 0.15s ease, opacity 0.15s ease;
-}
-
-.fade-pop-enter-from,
-.fade-pop-leave-to {
-  transform: scale(0.7);
-  opacity: 0;
-}
-
-.view-swap-enter-active {
-  transition: opacity 0.3s ease, transform 0.4s var(--ease);
-}
-
-.view-swap-leave-active {
-  transition: opacity 0.12s ease;
-}
-
-.view-swap-enter-from {
-  opacity: 0;
-  transform: translateY(12px) scale(0.99);
-}
-
-.view-swap-leave-to {
-  opacity: 0;
-}
-
 @media (min-width: 860px) {
-  .cal-actions {
-    width: auto;
-  }
-
-  .view-switch {
-    flex: none;
-    width: 200px;
-  }
-
-  .wide-only {
-    display: inline-flex;
-  }
-
-  .add-day {
-    display: grid;
-  }
-
   .strip {
-    margin: 0 -32px;
-    padding: 2px 32px 4px;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
   }
 }
 
-/* Side by side only when the month keeps enough room for readable chips. */
-@media (min-width: 1180px) {
-  .month-layout {
-    grid-template-columns: minmax(0, 1fr) 360px;
-    align-items: start;
-    gap: 24px;
-  }
-
-  .day-panel {
-    position: sticky;
-    top: 0;
+@media (min-width: 1100px) {
+  .month {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 32px;
   }
 }
 </style>

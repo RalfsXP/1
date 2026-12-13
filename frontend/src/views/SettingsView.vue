@@ -1,17 +1,20 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ChevronDownIcon, InformationCircleIcon } from '@heroicons/vue/24/outline'
+import { ChevronDownIcon } from '@heroicons/vue/24/outline'
 import BadgePicker from '@/components/BadgePicker.vue'
+import AppVersion from '@/components/AppVersion.vue'
+import BadgeIcon from '@/components/BadgeIcon.vue'
 import Expand from '@/components/Expand.vue'
-import GoalBadge from '@/components/GoalBadge.vue'
-import { changeLocale, logout, user } from '@/lib/auth'
+import ScenePage from '@/components/ScenePage.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
+import { changeLocale, user } from '@/lib/auth'
 import { categoryStyle, saveCategoryStyle } from '@/lib/goals'
 import { LOCALES, locale, t } from '@/lib/i18n'
-import { withLoader } from '@/lib/loader'
+import { signOut } from '@/lib/nav'
 import { PERIODS } from '@/lib/periods'
 import { disablePush, enablePush, loadPush, loaded, publicKey, pushState, refreshPushState, sendTest, subscribed } from '@/lib/push'
-import { theme, toggleTheme } from '@/lib/theme'
+import { setTheme, theme } from '@/lib/theme'
 
 const router = useRouter()
 
@@ -84,297 +87,155 @@ async function test() {
   }
 }
 
-const setTheme = (value) => theme.value !== value && toggleTheme()
-
-const initial = computed(() => user.value?.name?.trim()?.[0]?.toUpperCase() ?? '')
-
-function signOut() {
-  return withLoader(async () => {
-    await logout()
-    await router.push({ name: 'landing' })
-  })
-}
+const themes = [
+  { value: 'light', label: t('common.themeLight') },
+  { value: 'dark', label: t('common.themeDark') },
+]
+const languages = LOCALES.map((code) => ({ value: code, label: t(`settings.languages.${code}`) }))
 </script>
 
 <template>
-  <div class="page narrow">
-    <header class="page-head">
-      <div>
-        <h1 class="page-title">{{ $t('settings.title') }}</h1>
-      </div>
-    </header>
-
-    <section v-reveal class="section">
+  <ScenePage :title="$t('settings.title')" :say="$t('buddy.settings')">
+    <section class="section">
       <h2 class="section-title">{{ $t('settings.appearance') }}</h2>
-      <div class="card prefs">
+      <div class="rows">
         <div class="pref">
-          <span class="pref-name">{{ $t('settings.theme') }}</span>
-          <div v-slide-pill class="segmented" role="group" :aria-label="$t('settings.theme')">
-            <button type="button" :aria-pressed="theme === 'light'" @click="setTheme('light')">{{ $t('common.themeLight') }}</button>
-            <button type="button" :aria-pressed="theme === 'dark'" @click="setTheme('dark')">{{ $t('common.themeDark') }}</button>
-          </div>
+          <span>{{ $t('settings.theme') }}</span>
+          <SegmentedControl :model-value="theme" :options="themes" :label="$t('settings.theme')" @update:model-value="setTheme" />
         </div>
         <div v-if="LOCALES.length > 1" class="pref">
-          <span class="pref-name">{{ $t('common.language') }}</span>
-          <div v-slide-pill class="segmented" role="group" :aria-label="$t('common.language')">
-            <button v-for="code in LOCALES" :key="code" type="button" :aria-pressed="locale === code" @click="changeLocale(code)">
-              {{ $t(`settings.languages.${code}`) }}
-            </button>
-          </div>
+          <span>{{ $t('common.language') }}</span>
+          <SegmentedControl :model-value="locale" :options="languages" :label="$t('common.language')" @update:model-value="changeLocale" />
         </div>
       </div>
     </section>
 
-    <section v-reveal class="section">
+    <section class="section">
       <h2 class="section-title">{{ $t('settings.notify.title') }}</h2>
-      <div class="card prefs notify">
-        <p v-if="pushState === 'needs-home-screen'" class="note">{{ $t('settings.notify.homeScreen') }}</p>
-        <p v-else-if="pushState === 'unsupported'" class="note">{{ $t('settings.notify.unsupported') }}</p>
-        <p v-else-if="loaded && !publicKey" class="note">{{ $t('settings.notify.notReady') }}</p>
-        <template v-else>
-          <label class="pref">
-            <span class="pref-name">{{ $t('settings.notify.device') }}</span>
-            <input
-              type="checkbox"
-              class="switch-input"
-              :checked="subscribed"
-              :disabled="!loaded || pushBusy || pushState === 'denied'"
-              @change="toggleDevice"
-            />
-          </label>
-          <p v-if="pushState === 'denied'" class="note">{{ $t('settings.notify.denied') }}</p>
-
-          <Expand>
-          <div v-if="subscribed" class="notify-body">
-            <p class="note">{{ $t('settings.notify.schedule') }}</p>
-            <div class="test">
-              <button type="button" class="btn btn-ghost" @click="test">{{ $t('settings.notify.test') }}</button>
-              <span class="hint" role="status">{{ testResult }}</span>
-            </div>
+      <p v-if="pushState === 'needs-home-screen'" class="empty-state">{{ $t('settings.notify.homeScreen') }}</p>
+      <p v-else-if="pushState === 'unsupported'" class="empty-state">{{ $t('settings.notify.unsupported') }}</p>
+      <p v-else-if="loaded && !publicKey" class="empty-state">{{ $t('settings.notify.notReady') }}</p>
+      <div v-else class="rows">
+        <label class="pref">
+          <span>{{ $t('settings.notify.device') }}</span>
+          <input
+            type="checkbox"
+            class="switch-input"
+            :checked="subscribed"
+            :disabled="!loaded || pushBusy || pushState === 'denied'"
+            @change="toggleDevice"
+          />
+        </label>
+        <p v-if="pushState === 'denied'" class="hint pad">{{ $t('settings.notify.denied') }}</p>
+        <div v-if="subscribed" class="pad">
+          <p class="hint">{{ $t('settings.notify.schedule') }}</p>
+          <div class="test">
+            <button type="button" class="btn btn-ghost" @click="test">{{ $t('settings.notify.test') }}</button>
+            <span class="hint" role="status">{{ testResult }}</span>
           </div>
-          </Expand>
-          <Expand>
-          <p v-if="pushError" class="error" role="alert"><InformationCircleIcon aria-hidden="true" />{{ pushError }}</p>
-          </Expand>
-        </template>
+        </div>
       </div>
+      <p v-if="pushError" class="note bad" role="alert">{{ pushError }}</p>
     </section>
 
-    <section v-reveal class="section">
-      <header>
+    <section class="section">
+      <div>
         <h2 class="section-title">{{ $t('settings.badges') }}</h2>
-        <p class="lead">{{ $t('settings.badgesLead') }}</p>
-      </header>
-
-      <ul class="card rows">
-        <li v-for="period in STYLE_CATEGORIES" :key="period" class="row" :class="{ open: openPeriod === period }">
-          <button type="button" class="row-head" :aria-expanded="openPeriod === period" @click="toggle(period)">
-            <GoalBadge
-              :title="categoryName(period)"
-              v-bind="openPeriod === period ? draft : categoryStyle(period)"
-            />
-            <ChevronDownIcon class="chevron" aria-hidden="true" />
+        <p class="hint">{{ $t('settings.badgesLead') }}</p>
+      </div>
+      <ul class="rows">
+        <li v-for="period in STYLE_CATEGORIES" :key="period">
+          <button type="button" class="menu-row" :aria-expanded="openPeriod === period" @click="toggle(period)">
+            <BadgeIcon v-bind="openPeriod === period ? draft : categoryStyle(period)" />
+            {{ categoryName(period) }}
+            <ChevronDownIcon class="end chevron" :class="{ open: openPeriod === period }" aria-hidden="true" />
           </button>
-
           <Expand>
-          <form v-if="openPeriod === period" class="row-body" @submit.prevent="save(period)">
-            <BadgePicker v-model:color="draft.color" v-model:icon="draft.icon" />
-            <p v-if="error" class="error" role="alert"><InformationCircleIcon aria-hidden="true" />{{ error }}</p>
-            <button type="submit" class="btn btn-primary btn-lg" :disabled="saving">
-              {{ saving ? $t('goal.saving') : $t('goal.save') }}
-            </button>
-          </form>
+            <form v-if="openPeriod === period" class="editor" @submit.prevent="save(period)">
+              <BadgePicker v-model:color="draft.color" v-model:icon="draft.icon" />
+              <p v-if="error" class="note bad" role="alert">{{ error }}</p>
+              <button type="submit" class="btn btn-primary" :disabled="saving">{{ saving ? $t('goal.saving') : $t('goal.save') }}</button>
+            </form>
           </Expand>
         </li>
       </ul>
     </section>
 
-    <section v-reveal class="section">
+    <section class="section">
       <h2 class="section-title">{{ $t('common.account') }}</h2>
-      <div class="card account">
-        <span class="avatar" aria-hidden="true">{{ initial }}</span>
-        <div class="who">
-          <p class="name">{{ user?.name }}</p>
-          <p class="email">{{ user?.email }}</p>
+      <div class="rows">
+        <div class="pref">
+          <span class="who"><strong class="clip">{{ user?.name }}</strong><span class="hint clip">{{ user?.email }}</span></span>
+          <button type="button" class="btn btn-ghost" @click="signOut(router)">{{ $t('nav.logout') }}</button>
         </div>
-        <button type="button" class="btn btn-ghost" @click="signOut">{{ $t('nav.logout') }}</button>
       </div>
     </section>
-  </div>
+    <AppVersion class="version" />
+  </ScenePage>
 </template>
 
 <style scoped>
-.section {
-  display: grid;
-  gap: 10px;
-}
-
-.section .section-title {
-  margin: 0;
-  padding: 0 4px;
-}
-
-.lead {
-  margin: 4px 0 0;
-  padding: 0 4px;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.prefs {
-  display: grid;
-  gap: 16px;
-}
-
 .pref {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
-}
-
-.pref-name {
-  font-size: 0.95rem;
+  gap: 14px;
+  min-height: 64px;
+  padding: 8px 16px;
   font-weight: 600;
 }
 
 .pref .segmented {
-  flex: 1 1 280px;
+  flex: 0 1 230px;
 }
 
-.note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-
-.notify-body {
-  display: grid;
-  gap: 14px;
-}
-
-.hint {
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-
-.switch-input:disabled {
-  opacity: 0.4;
-  cursor: default;
+.pad {
+  padding: 4px 16px 14px;
 }
 
 .test {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-top: 12px;
 }
 
-.rows {
-  display: grid;
-  margin: 0;
-  padding: 4px 16px;
-  list-style: none;
-}
-
-.row + .row {
-  border-top: 1px solid var(--line);
-}
-
-.row-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 60px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--fg);
-  cursor: pointer;
-}
-
-.row-head:focus-visible {
-  outline: 2px solid var(--link);
-  outline-offset: 2px;
-  border-radius: 12px;
+.rows .btn-ghost {
+  background: var(--soft-2);
 }
 
 .chevron {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  color: var(--muted);
-  transition: transform 0.3s var(--spring);
+  transition: transform 0.35s var(--spring);
 }
 
-.open .chevron {
+.chevron.open {
   transform: rotate(180deg);
 }
 
-.row-body {
+.editor {
   display: grid;
-  gap: 18px;
-  padding: 4px 0 18px;
+  gap: 12px;
+  padding: 0 12px 14px;
 }
 
-.error {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 0.85rem;
+.editor :deep(.picker) {
+  background: var(--sheet);
 }
 
-.error svg {
-  width: 18px;
-  height: 18px;
-  color: var(--flag-important);
-}
-
-.account {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px;
-}
-
-.avatar {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: var(--peach);
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 800;
+.editor .btn {
+  justify-self: end;
 }
 
 .who {
-  flex: 1;
+  display: grid;
   min-width: 0;
 }
 
-.who p {
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.name {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
+.who strong {
   font-weight: 700;
-  letter-spacing: -0.02em;
 }
 
-.email {
-  color: var(--muted);
-  font-size: 0.85rem;
+.version {
+  text-align: center;
 }
 </style>

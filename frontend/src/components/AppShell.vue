@@ -1,427 +1,402 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import AppLogo from '@/components/AppLogo.vue'
-import AppVersion from '@/components/AppVersion.vue'
-import LanguageSwitch from '@/components/LanguageSwitch.vue'
-import PhoneMenu from '@/components/PhoneMenu.vue'
-import PillNav from '@/components/PillNav.vue'
-import ThemeToggle from '@/components/ThemeToggle.vue'
+import { CakeIcon, FlagIcon, PlusIcon } from '@heroicons/vue/24/outline'
+import EventForm from '@/components/EventForm.vue'
+import GoalForm from '@/components/GoalForm.vue'
+import LogoMark from '@/components/LogoMark.vue'
+import SpeechBubble from '@/components/SpeechBubble.vue'
 import { user } from '@/lib/auth'
-import { NAV_FOOT, NAV_MAIN } from '@/lib/nav'
+import { cheer } from '@/lib/buddy'
+import { addActions, closeEditor, editor, newEvent, newGoal } from '@/lib/editor'
+import { NAV } from '@/lib/nav'
 import { syncPush } from '@/lib/push'
 
 /**
- * Signed-in layout (v2.2).
- * The photo (App.vue .scenery) stays put behind everything; <main> scrolls its glass cards over it.
- * Desktop: a header row — logo left, the nav centred, theme + account right; pages rise in.
- * Phones: a fixed opaque top bar holding its own copy of the photo, so the page slides under it without a seam
- * (logo + theme; once you scroll, the page name slides into it like an iOS large title) and one round menu button bottom-right that morphs into the menu (PhoneMenu).
- * Pages slide sideways in menu order. Only <main> scrolls; the page itself stays fixed.
+ * Frame around every signed-in page: the page (only <main> scrolls), the floating menu with the + button, and the goal and
+ * event forms, which live here once (lib/editor.js opens them).
  */
 const route = useRoute()
 const router = useRouter()
 
-// Signed out underneath us (expired session, lib/api.js): back to the login page. A normal Log out goes to
-// the landing page on its own (lib/nav.js signOut) and never fires this.
+// Session expired underneath us (lib/api.js): back to login. A normal Log out goes to the landing page by itself.
 const toLogin = () => router.replace({ name: 'login' })
 addEventListener('merkis:signed-out', toLogin)
 onBeforeUnmount(() => removeEventListener('merkis:signed-out', toLogin))
 
-// The whiteboard editor uses the whole screen (its own back button and bottom toolbars).
-const showMenu = computed(() => route.name !== 'whiteboard')
-const initial = computed(() => (user.value?.name?.trim()?.[0] ?? '·').toUpperCase())
+// One key for every goal category: switching tabs keeps the Goals page (it swaps its list itself).
+const viewKey = computed(() => (route.name === 'goals' ? 'goals' : route.path))
+const main = ref(null)
+const choosing = ref(false)
+watch(viewKey, () => {
+  choosing.value = false
+  if (main.value) main.value.scrollTop = 0
+}, { flush: 'post' })
 
-/* Phones: pages slide in from the side of where they sit in the menu (Overview → Calendar = from the right). */
-const ORDER = ['home', 'calendar', 'goals', 'events', 'guide', 'settings', 'health', 'whiteboards', 'whiteboard']
-const phone = matchMedia('(max-width: 859px)')
-const isPhone = ref(phone.matches)
-const onMedia = (e) => (isPhone.value = e.matches)
-phone.addEventListener('change', onMedia)
-const slide = ref('next')
-watch(
-  () => route.name,
-  (to, from) => (slide.value = ORDER.indexOf(to) >= ORDER.indexOf(from) ? 'next' : 'prev'),
-)
-const viewTransition = computed(() => (isPhone.value ? `view-${slide.value}` : 'view'))
-
-/* Phones: the page's big title scrolls away under the bar and its name fades into the bar. */
-const TITLES = { home: 'nav.home', calendar: 'nav.calendar', goals: 'nav.goals', events: 'nav.events', guide: 'nav.guide', settings: 'nav.settings', health: 'nav.health', whiteboards: 'nav.whiteboards' }
-const barTitle = computed(() => TITLES[route.name])
-const scrolled = ref(false)
-let ticking = false
-function onScroll(e) {
-  if (ticking) return
-  ticking = true
-  requestAnimationFrame(() => {
-    scrolled.value = e.target.scrollTop > (isPhone.value ? 64 : 12)
-    ticking = false
-  })
+/* The + button: straight to the form, or a choice where a page adds both. */
+const actions = computed(() => addActions.value ?? { goal: () => newGoal({}), event: () => newEvent() })
+const both = computed(() => Boolean(actions.value.goal && actions.value.event))
+function add() {
+  if (both.value) choosing.value = !choosing.value
+  else (actions.value.goal ?? actions.value.event)()
 }
-onBeforeUnmount(() => phone.removeEventListener('change', onMedia))
+function choose(kind) {
+  choosing.value = false
+  actions.value[kind]()
+}
 
-// Once the app is idle, load the other pages' code in the background, so the first visit to each slides
-// in as smoothly as later ones (no download/parse pause mid-transition). The whiteboard editor (Fabric) is skipped.
+// Scrolled down, the character at the top is out of sight: she cheers from above the menu instead.
+const peek = ref(null)
+watch(cheer, (text) => (peek.value = text && main.value?.scrollTop > 130 ? text : null))
+
+// Once idle, load the other pages' code, so opening one never waits for a download.
 onMounted(() => {
-  syncPush(user.value?.id)
-  const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1200))
+  if (user.value) syncPush(user.value.id)
+  const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 600))
   idle(() =>
     router
       .getRoutes()
-      .filter((r) => r.name !== 'whiteboard' && typeof r.components?.default === 'function')
+      .filter((r) => typeof r.components?.default === 'function')
       .forEach((r) => r.components.default().catch(() => {})),
   )
 })
-
-// One key for every goal category: switching tabs keeps the Goals page (it swaps its list itself).
-const viewKey = computed(() => (route.name === 'goals' ? 'goals' : route.path))
-
-// A new page starts at the top (<main> is one scroller shared by every page).
-const main = ref(null)
-const resetScroll = () => {
-  if (main.value) main.value.scrollTop = 0
-  scrolled.value = false
-}
 </script>
 
 <template>
-  <div class="shell">
-    <header class="topbar" :class="{ scrolled }">
-      <div class="bar-scene" aria-hidden="true"><div class="scenery" /></div>
-      <div class="left">
-        <RouterLink :to="{ name: 'home' }" class="brand" :aria-label="$t('nav.home')">
-          <AppLogo />
-        </RouterLink>
-        <AppVersion inline class="version" />
-      </div>
-
-      <Transition name="bar-title">
-        <span v-if="scrolled && barTitle" :key="barTitle" class="bar-title" aria-hidden="true">{{ $t(barTitle) }}</span>
-      </Transition>
-
-      <PillNav class="topnav" :items="[...NAV_MAIN, NAV_FOOT[0]]" variant="top" />
-
-      <div class="controls">
-        <LanguageSwitch />
-        <ThemeToggle />
-        <RouterLink
-          :to="{ name: 'settings' }"
-          class="avatar"
-          :class="{ active: route.name === 'settings' }"
-          :aria-label="$t('nav.settings')"
-          :title="$t('nav.settings')"
-        >
-          {{ initial }}
-        </RouterLink>
-      </div>
-    </header>
-
-    <main ref="main" class="main" :class="{ 'with-menu': showMenu, board: !showMenu }" @scroll.passive="onScroll">
+  <div class="shell" @keydown.esc="choosing = false">
+    <main ref="main" class="main">
       <RouterView v-slot="{ Component }">
-        <Transition :name="viewTransition" mode="out-in" @after-leave="resetScroll">
-          <component :is="Component" :key="viewKey" />
-        </Transition>
+        <component :is="Component" :key="viewKey" />
       </RouterView>
     </main>
 
-    <PhoneMenu v-if="showMenu && isPhone" />
+    <Transition name="fade">
+      <div v-if="choosing" class="shade" @click="choosing = false" />
+    </Transition>
+
+    <div class="dock-area">
+      <Transition name="peek">
+        <div v-if="peek" class="peek"><LogoMark /><SpeechBubble :text="peek" tail="left" /></div>
+      </Transition>
+
+      <Transition name="fan">
+        <div v-if="choosing" class="fan">
+          <button type="button" class="fan-item" @click="choose('event')"><CakeIcon aria-hidden="true" />{{ $t('events.new') }}</button>
+          <button type="button" class="fan-item" @click="choose('goal')"><FlagIcon aria-hidden="true" />{{ $t('goal.new') }}</button>
+        </div>
+      </Transition>
+
+      <div class="dock">
+        <nav class="pill" :aria-label="$t('nav.menu')">
+          <RouterLink
+            v-for="link in NAV"
+            :key="link.name"
+            :to="link.to"
+            class="item"
+            :class="{ active: route.name === link.name }"
+            :aria-label="$t(link.label)"
+            :aria-current="route.name === link.name ? 'page' : undefined"
+          >
+            <component :is="link.icon" aria-hidden="true" />
+            <span class="label"><span>{{ $t(link.label) }}</span></span>
+          </RouterLink>
+        </nav>
+        <div class="pill">
+          <button type="button" class="add" :class="{ open: choosing }" :aria-label="$t('nav.add')" :aria-expanded="both ? choosing : undefined" @click="add">
+            <PlusIcon aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <GoalForm :open="editor.kind === 'goal'" @close="closeEditor" />
+    <EventForm :open="editor.kind === 'event'" @close="closeEditor" />
   </div>
 </template>
 
 <style scoped>
 .shell {
-  --bar-h: calc(max(8px, var(--top-inset)) + 60px);
-  /* Gap under the menu button: the home indicator's safe area in the Home Screen app, a little air in a tab. */
-  --dock-gap: max(14px, env(safe-area-inset-bottom));
   position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-rows: 1fr;
   height: 100vh;
   height: var(--app-h);
   overflow: hidden;
 }
 
-/* Phones: an opaque bar (no backdrop-filter — that also keeps iOS 26 from adding its own blur over the Home
-   Screen app) showing the top of the same photo. Its plain colour is what Safari tints its status strip with. */
-.topbar {
-  position: fixed;
-  top: 0;
-  right: 0;
-  left: 0;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: var(--bar-h);
-  padding: max(8px, var(--top-inset)) 18px 4px max(18px, env(safe-area-inset-left));
-  background: rgb(var(--scrim));
-}
-
-.bar-scene {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-}
-
-/* The copy lines up with the photo behind the page: both start at the screen's top left. */
-.bar-scene .scenery {
-  position: absolute;
-  z-index: 0;
-}
-
-/* Once content slides under it the bar shows as glass: a light film and a bright lower edge. */
-.topbar::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(rgb(255 255 255 / 0.02), rgb(255 255 255 / 0.12));
-  box-shadow: inset 0 -1px 0 var(--line);
-  opacity: 0;
-  transition: opacity 0.25s ease;
-  pointer-events: none;
-}
-
-.topbar.scrolled::after {
-  opacity: 1;
-}
-
-.brand {
-  display: block;
-  border-radius: 12px;
-  color: var(--fg);
-  font-size: 1.45rem;
-  text-decoration: none;
-  transition: transform 0.25s var(--spring);
-}
-
-.brand:active {
-  transform: scale(0.95) rotate(-2deg);
-}
-
-.version,
-.topnav,
-.avatar {
-  display: none;
-}
-
-.left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.avatar {
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--accent);
-  backdrop-filter: var(--blur);
-  box-shadow: var(--card-shadow);
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  font-weight: 800;
-  text-decoration: none;
-  transition: transform 0.25s var(--spring), box-shadow 0.2s;
-}
-
-@media (hover: hover) {
-  .avatar:hover {
-    transform: scale(1.05);
-  }
-}
-
-.avatar.active {
-  box-shadow: 0 0 0 2px rgb(var(--scrim)), 0 0 0 4px #ffffff;
-}
-
 .main {
-  min-height: 0;
-  padding-top: var(--bar-h);
+  position: relative; /* keeps visually hidden text inside the scroller */
+  height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+  /* Pulled past the ends: sky above, sheet below. */
+  background: linear-gradient(var(--sky-top) 50%, var(--sheet) 50%);
+  scrollbar-width: none;
 }
 
-/* Room so the last rows can scroll clear of the menu button. */
-.main.with-menu {
-  padding-bottom: calc(var(--dock-gap) + 84px);
+.main::-webkit-scrollbar {
+  display: none;
 }
 
-.main > :deep(.page) {
-  width: 100%;
-  margin-inline: auto;
-}
-
-/* The page name slides up into the bar once the big title has scrolled away (phones). */
-.bar-title {
+/* ---------- Floating menu ---------- */
+.dock-area {
   position: absolute;
-  left: 50%;
-  bottom: 21px;
-  max-width: 50vw;
-  overflow: hidden;
-  font-family: var(--font-display);
-  font-size: 1.08rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transform: translateX(-50%);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 44px 14px var(--dock-gap);
+  /* The list fades out under the menu. */
+  background: linear-gradient(transparent, color-mix(in srgb, var(--sheet) 82%, transparent) 58%, var(--sheet));
   pointer-events: none;
 }
 
-.bar-title-enter-active,
-.bar-title-leave-active {
-  transition: opacity 0.25s ease, transform 0.35s var(--ease);
+.dock-area > * {
+  pointer-events: auto;
 }
 
-.bar-title-enter-from {
+.dock {
+  display: flex;
+  gap: 8px;
+  animation: dock-in 0.6s 0.1s var(--spring) backwards;
+}
+
+.pill {
+  display: flex;
+  gap: 4px;
+  padding: 7px;
+  border-radius: 999px;
+  background: var(--sheet);
+  box-shadow: var(--shadow-float);
+}
+
+[data-theme='dark'] .pill {
+  background: var(--soft-2);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  height: 46px;
+  padding: 0 11px;
+  border-radius: 23px;
+  background: var(--soft);
+  color: var(--fg);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.25s, color 0.25s, transform 0.25s var(--spring);
+}
+
+.item:active {
+  transform: scale(0.92);
+}
+
+.item svg {
+  flex-shrink: 0;
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.8;
+}
+
+/* The page you're on opens up to show its name. */
+.label {
+  display: grid;
+  grid-template-columns: 0fr;
+  transition: grid-template-columns 0.35s var(--ease);
+}
+
+.label > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.active .label {
+  grid-template-columns: 1fr;
+}
+
+.active .label > span {
+  padding-left: 7px;
+}
+
+.add {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  transition: transform 0.4s var(--spring), background-color 0.2s, color 0.2s;
+}
+
+.add:active {
+  transform: scale(0.9);
+}
+
+.add.open {
+  background: var(--soft);
+  color: var(--fg);
+  transform: rotate(135deg);
+}
+
+.add svg {
+  width: 25px;
+  height: 25px;
+  stroke-width: 2.2;
+}
+
+/* ---------- New goal / New event ---------- */
+.shade {
+  position: absolute;
+  inset: 0;
+  z-index: 39;
+  background: var(--backdrop);
+}
+
+.fan {
+  display: grid;
+  gap: 10px;
+  justify-items: end;
+  width: min(340px, 100%);
+}
+
+.fan-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 54px;
+  padding: 0 22px 0 18px;
+  border: 0;
+  border-radius: 27px;
+  background: var(--sheet);
+  box-shadow: var(--shadow-float);
+  color: var(--fg);
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.fan-item svg {
+  width: 23px;
+  height: 23px;
+  color: var(--accent-text);
+}
+
+.fan-item:active {
+  background: var(--soft);
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s;
+}
+
+.fade-enter-from,
+.fade-leave-to {
   opacity: 0;
-  transform: translate(-50%, 10px);
 }
 
-.bar-title-leave-to {
-  opacity: 0;
-  transform: translate(-50%, -6px);
+.fan-enter-active .fan-item {
+  animation: fan-in 0.38s var(--spring) backwards;
 }
 
-/* Page changes: the old view fades, the new one rises in. */
-.view-enter-active {
-  transition: opacity 0.14s ease, transform 0.4s var(--ease);
+.fan-enter-active .fan-item:first-child {
+  animation-delay: 0.06s;
 }
 
-.view-leave-active {
-  transition: opacity 0.14s ease;
+.fan-enter-active {
+  transition: opacity 0.4s;
 }
 
-.view-enter-from {
-  opacity: 0;
-  transform: translateY(12px);
+.fan-leave-active {
+  transition: opacity 0.12s;
 }
 
-.view-leave-to {
+.fan-leave-to {
   opacity: 0;
 }
 
-/* Phones: pages slide sideways in menu order (the old one drifts off, the new one glides in). */
-.view-next-enter-active,
-.view-prev-enter-active {
-  transition: opacity 0.14s ease, transform 0.45s var(--sheet-ease);
+/* ---------- The cheer above the menu ---------- */
+.peek {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  width: min(340px, 100%);
+  font-size: 64px;
 }
 
-.view-next-leave-active,
-.view-prev-leave-active {
-  transition: opacity 0.16s ease, transform 0.16s ease-in;
+.peek .mark {
+  flex-shrink: 0;
+  box-shadow: 0 0 0 4px var(--sheet), var(--shadow-float);
 }
 
-.view-next-enter-from {
+.peek-enter-active {
+  animation: fan-in 0.45s var(--spring);
+}
+
+.peek-leave-active {
+  transition: opacity 0.2s, transform 0.2s ease-in;
+}
+
+.peek-leave-to {
   opacity: 0;
-  transform: translateX(44px);
+  transform: translateY(24px);
 }
 
-.view-prev-enter-from {
-  opacity: 0;
-  transform: translateX(-44px);
-}
-
-.view-next-leave-to {
-  opacity: 0;
-  transform: translateX(-24px);
-}
-
-.view-prev-leave-to {
-  opacity: 0;
-  transform: translateX(24px);
-}
-
-@media (min-width: 860px) {
-  .shell {
-    --bar-h: 84px;
-  }
-
-  /* Desktop: a header row over the content — logo left, nav centred, controls right. */
-  .topbar {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    padding: 12px 32px;
-    background: none;
-  }
-
-  /* Real glass here: pages blur as they pass under it. */
-  .bar-scene {
-    backdrop-filter: var(--blur-strong);
+@keyframes fan-in {
+  from {
     opacity: 0;
-    transition: opacity 0.25s ease;
-  }
-
-  .topbar.scrolled .bar-scene {
-    opacity: 1;
-  }
-
-  .bar-scene .scenery {
-    display: none;
-  }
-
-  .brand {
-    font-size: 1.45rem;
-  }
-
-  .version {
-    display: block;
-    padding: 5px 9px;
-    border-radius: 8px;
-    background: var(--glass);
-    backdrop-filter: var(--blur);
-    box-shadow: var(--rim);
-    color: #ffffff;
-  }
-
-  .topnav {
-    display: flex;
-  }
-
-  .controls {
-    justify-self: end;
-  }
-
-  .avatar {
-    display: grid;
-  }
-
-  .main.with-menu {
-    padding-bottom: 0;
-  }
-
-  .bar-title {
-    display: none;
+    transform: translateY(34px) scale(0.8);
   }
 }
 
-/* Mid-size windows: the nav keeps its icons and drops the labels before it would collide. */
-@media (min-width: 860px) and (max-width: 1099px) {
-  .topnav :deep(.label) {
-    display: none;
+@keyframes dock-in {
+  from {
+    transform: translateY(140%);
+  }
+}
+
+@media (hover: hover) {
+  .item:not(.active):hover {
+    background: var(--soft-2);
+  }
+}
+
+@media (max-width: 380px) {
+  .pill {
+    padding: 6px;
   }
 
-  .topnav :deep(.item) {
-    width: 48px;
-    padding: 0;
+  .item {
+    min-width: 42px;
+    padding: 0 9px;
+  }
+}
+
+/* Wide screens have room for every name. */
+@media (min-width: 860px) {
+  .label {
+    grid-template-columns: 1fr;
   }
 
-  .version {
-    display: none;
+  .label > span {
+    padding-left: 7px;
+  }
+
+  .item {
+    padding: 0 16px;
   }
 }
 </style>

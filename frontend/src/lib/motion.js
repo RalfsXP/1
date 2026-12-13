@@ -25,13 +25,13 @@ function run(el, frames, options, done) {
 }
 
 /** Height 0 → natural, opening its gap and fading/rising in. For <Transition>/<TransitionGroup> @enter. */
-export function expandIn(el, done, { duration = 380, rise = true } = {}) {
+export function expandIn(el, done, { duration = 200 } = {}) {
   const h = el.offsetHeight
   const gap = gapOf(el)
   run(
     el,
     [
-      { height: '0px', marginTop: `${-gap}px`, opacity: 0, transform: rise ? 'translateY(8px) scale(0.98)' : 'none' },
+      { height: '0px', marginTop: `${-gap}px`, opacity: 0, transform: 'none' },
       { height: `${h}px`, marginTop: '0px', opacity: 1, transform: 'none' },
     ],
     { duration },
@@ -40,14 +40,14 @@ export function expandIn(el, done, { duration = 380, rise = true } = {}) {
 }
 
 /** Natural height → 0, closing its gap. For @leave. */
-export function collapseOut(el, done, { duration = 260 } = {}) {
+export function collapseOut(el, done, { duration = 160 } = {}) {
   const h = el.offsetHeight
   const gap = gapOf(el)
   run(
     el,
     [
       { height: `${h}px`, marginTop: '0px', opacity: 1, transform: 'none' },
-      { height: '0px', marginTop: `${-gap}px`, opacity: 0, transform: 'scale(0.97)' },
+      { height: '0px', marginTop: `${-gap}px`, opacity: 0, transform: 'none' },
     ],
     { duration, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
     done,

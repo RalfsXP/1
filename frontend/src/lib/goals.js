@@ -11,36 +11,49 @@ import { occurrencesIn, toISO } from './periods'
 export const PRIORITIES = ['low', 'high', 'important']
 const PRIORITY_RANK = { important: 0, high: 1, low: 2 }
 
-/**
- * User-picked colours start from these (v1.8 pastels: Lavender, Mint, Peach, Butter, Sky, Rose, Violet, Ink);
- * any hex is allowed (badges/flags are the colour exception). Names: lang `colors`.
- */
-export const SWATCHES = ['#cbbcff', '#bdebc9', '#ffc9a6', '#ffe27a', '#c2e1ff', '#ffbfd0', '#8b74ff', '#17171c']
+/** Badge colour presets (names: lang `colors`); any other hex is allowed. */
+export const SWATCHES = ['#b35e1c', '#8f6f10', '#4f7d3a', '#3f7f77', '#3f78a3', '#b5556a', '#7d64a8', '#7f7566']
 
-/** Built-in category look; mirrors config/goals.php default_styles (every period + events needs one). */
+/** Built-in category look. The keys mirror config/goals.php default_styles (every period + events needs one). */
 const DEFAULT_STYLES = {
-  day: { color: '#cbbcff', icon: 'sun' },
-  week: { color: '#c2e1ff', icon: 'bolt' },
-  month: { color: '#ffe27a', icon: 'star' },
-  year: { color: '#bdebc9', icon: 'trophy' },
-  custom: { color: '#ffc9a6', icon: 'flag' },
+  day: { color: '#b35e1c', icon: 'sun' },
+  week: { color: '#8f6f10', icon: 'bolt' },
+  month: { color: '#3f7f77', icon: 'star' },
+  year: { color: '#4f7d3a', icon: 'trophy' },
+  custom: { color: '#7d64a8', icon: 'flag' },
   // Not a period: the default badge for events.
-  event: { color: '#ffbfd0', icon: 'calendar' },
+  event: { color: '#b5556a', icon: 'calendar' },
 }
 
-/**
- * Badges saved with the v1.6 "Harbour fog" presets show as their v1.8 pastel twin, so old goals fit the
- * new look without touching stored data. Any other custom colour is kept as picked.
- */
+/** Presets of earlier designs show as today's twin; stored data is untouched and custom colours stay as picked. */
 const LEGACY = {
-  '#489fb5': '#cbbcff',
-  '#82c0cc': '#c2e1ff',
-  '#16697a': '#bdebc9',
-  '#ffa62b': '#ffe27a',
-  '#e5604d': '#ffbfd0',
-  '#c98a12': '#ffc9a6',
-  '#7fa98a': '#bdebc9',
-  '#0a2128': '#17171c',
+  // v2.3
+  '#7a68d8': '#7d64a8',
+  '#2e9367': '#4f7d3a',
+  '#d9662f': '#b35e1c',
+  '#c98a0e': '#8f6f10',
+  '#3a82c9': '#3f78a3',
+  '#cf4f7d': '#b5556a',
+  '#1f94a0': '#3f7f77',
+  '#5b6673': '#7f7566',
+  // v1.8
+  '#cbbcff': '#7d64a8',
+  '#bdebc9': '#4f7d3a',
+  '#ffc9a6': '#b35e1c',
+  '#ffe27a': '#8f6f10',
+  '#c2e1ff': '#3f78a3',
+  '#ffbfd0': '#b5556a',
+  '#8b74ff': '#7d64a8',
+  '#17171c': '#7f7566',
+  // v1.6
+  '#489fb5': '#3f7f77',
+  '#82c0cc': '#3f78a3',
+  '#16697a': '#3f7f77',
+  '#ffa62b': '#8f6f10',
+  '#e5604d': '#b5556a',
+  '#c98a12': '#b35e1c',
+  '#7fa98a': '#4f7d3a',
+  '#0a2128': '#7f7566',
 }
 export const paletteColor = (hex) => (hex ? (LEGACY[hex.toLowerCase()] ?? hex) : hex)
 
@@ -81,6 +94,11 @@ export function loadRange(from, to) {
   const key = `${f}|${t}`
   const hit = loads.get(key)
   if (hit && (hit.pending || Date.now() - hit.at < FRESH_MS)) return hit.promise
+  // Inside a range that was just loaded (the Overview loads the whole year): nothing to fetch.
+  for (const [k, load] of loads) {
+    const [lo, hi] = k.split('|')
+    if (lo <= f && hi >= t && !load.pending && Date.now() - load.at < FRESH_MS) return load.promise
+  }
 
   const entry = { at: 0, pending: true }
   entry.promise = api
@@ -142,13 +160,19 @@ export async function deleteGoal(id) {
 // Latest toggle per occurrence: a slower, older response must not overwrite a newer tap.
 const toggleSeq = new Map()
 
-/** Tick or untick one occurrence; the UI updates first and rolls back on failure. */
 /** The occurrence ticked off last and when: rows play the check animation only for a real tick, not on every render. */
 export const lastTick = { key: null, at: 0 }
 export const justTicked = (key) => lastTick.key === key && performance.now() - lastTick.at < 1200
 
+/** Goes up with every goal ticked off; the character cheers on it (lib/buddy.js). */
+export const tickCount = ref(0)
+
+/** Tick or untick one occurrence; the UI updates first and rolls back on failure. */
 export async function setDone(occurrence, done) {
-  if (done) Object.assign(lastTick, { key: occurrence.key, at: performance.now() })
+  if (done) {
+    Object.assign(lastTick, { key: occurrence.key, at: performance.now() })
+    tickCount.value++
+  }
   const goal = cache.get(occurrence.goal.id)
   const seq = (toggleSeq.get(occurrence.key) ?? 0) + 1
   toggleSeq.set(occurrence.key, seq)
@@ -173,6 +197,9 @@ export async function setDone(occurrence, done) {
   }
 }
 
+/** What a row or calendar chip does when its check is pressed. */
+export const toggleDone = (occurrence) => setDone(occurrence, !occurrence.done).catch(() => {})
+
 /* ---------- Badge styles ---------- */
 
 export function categoryStyle(period) {
@@ -189,14 +216,4 @@ export function badgeFor(goal) {
 export async function saveCategoryStyle(period, style) {
   const { data } = await api.put('/user/goal-styles', { [period]: style })
   user.value = data
-}
-
-/** Black or white text, whichever reads better on `hex` (WCAG relative luminance). */
-export function readableOn(hex) {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
-  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  return lum > 0.179 ? 'var(--ink)' : '#ffffff'
 }

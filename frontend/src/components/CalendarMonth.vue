@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { FlagIcon } from '@heroicons/vue/20/solid'
-import GoalBadge from '@/components/GoalBadge.vue'
+import CalendarEntry from '@/components/CalendarEntry.vue'
 import { eventBadge } from '@/lib/events'
 import { badgeFor } from '@/lib/goals'
 import { t } from '@/lib/i18n'
@@ -10,9 +9,8 @@ import { todayISO } from '@/lib/timeLeft'
 import { addDays, isoWeek, periodEnd, periodLabel, periodStart, toISO } from '@/lib/periods'
 
 /**
- * Month grid (Monday first) with week numbers, on one glass board. Days show their events and daily
- * goals as pastel chips on wide screens and coloured dots on phones; custom periods run as bands
- * through their days. Swipe sideways to change month (the page header has the arrows).
+ * Month grid (Monday first) with week numbers. Days list their events and daily goals on wide screens and show
+ * coloured dots on phones; custom periods run as bands through their days. Swipe sideways to change month.
  */
 const props = defineProps({
   month: { type: String, required: true }, // first day, YYYY-MM-DD
@@ -20,10 +18,9 @@ const props = defineProps({
   occurrences: { type: Array, required: true },
   // Event occurrences ({ key, date, event }) in the visible weeks.
   events: { type: Array, default: () => [] },
-  // Which way the last page turn went: the new month slides in from that side.
-  direction: { type: String, default: 'next' },
 })
 const emit = defineEmits(['swipe', 'select', 'open-week'])
+const MAX_LINES = 3 // events + goals listed per day
 const byStart = (period) => {
   const map = {}
   for (const occ of props.occurrences) if (occ.goal.period === period) (map[occ.start] ??= []).push(occ)
@@ -55,7 +52,6 @@ const weeks = computed(() => {
           items,
           events: props.events.filter((o) => o.date === iso),
           spans: customs.value.filter((o) => o.start <= iso && o.end >= iso),
-          important: items.some((o) => !o.done && o.goal.priority === 'important'),
         }
       }),
     })
@@ -77,190 +73,125 @@ const swipe = useSwipe((n) => emit('swipe', n))
 </script>
 
 <template>
-  <section
-    class="board"
-    @touchstart.passive="swipe.down"
-    @touchmove.passive="swipe.move"
-    @touchend="swipe.up"
-    @touchcancel="swipe.up"
-  >
+  <section class="board" @touchstart.passive="swipe.down" @touchmove.passive="swipe.move" @touchend="swipe.up" @touchcancel="swipe.up">
     <div class="row head" aria-hidden="true">
       <span class="wk">{{ $t('calendar.weekShort') }}</span>
-      <span v-for="(name, i) in $t('common.weekdaysShort')" :key="name" class="dow" :class="{ weekend: i > 4 }">{{ name }}</span>
+      <span v-for="name in $t('common.weekdaysShort')" :key="name" class="dow">{{ name }}</span>
     </div>
 
     <div class="drag" :class="{ dragging: swipe.dragging.value }" :style="{ transform: `translateX(${swipe.dx.value}px)` }">
-    <Transition :name="`slide-${direction}`" mode="out-in">
-      <div :key="month" class="weeks">
-        <div v-for="week in weeks" :key="week.monday" class="row">
-          <button
-            type="button"
-            class="wk wk-btn"
-            :aria-label="$t('calendar.week', { n: week.number })"
-            @click="emit('open-week', week.monday)"
-          >
-            {{ week.number }}
-            <span class="wk-marks">
-              <span
-                v-for="occ in week.weekly.slice(0, 3)"
-                :key="occ.key"
-                class="wk-mark"
-                :class="{ done: occ.done }"
-                :style="{ '--c': badgeFor(occ.goal).color }"
-              />
-            </span>
-          </button>
+      <div v-for="week in weeks" :key="week.monday" class="row">
+        <button type="button" class="wk" :aria-label="$t('calendar.week', { n: week.number })" @click="emit('open-week', week.monday)">
+          <span class="num">{{ week.number }}</span>
+          <i v-for="occ in week.weekly.slice(0, 3)" :key="occ.key" :class="{ done: occ.done }" :style="{ '--c': badgeFor(occ.goal).color }" />
+        </button>
 
-          <button
-            v-for="day in week.days"
-            :key="day.iso"
-            type="button"
-            class="cell"
-            :class="{ out: !day.inMonth, today: day.iso === todayISO, selected: day.iso === selected }"
-            :aria-pressed="day.iso === selected"
-            :aria-label="dayLabel(day)"
-            @click="emit('select', day.iso)"
-          >
-            <span class="num">{{ day.day }}</span>
-            <FlagIcon v-if="day.important" class="important" aria-hidden="true" />
+        <button
+          v-for="day in week.days"
+          :key="day.iso"
+          type="button"
+          class="cell"
+          :class="{ out: !day.inMonth, today: day.iso === todayISO, selected: day.iso === selected }"
+          :aria-pressed="day.iso === selected"
+          :aria-label="dayLabel(day)"
+          @click="emit('select', day.iso)"
+        >
+          <span class="date num">{{ day.day }}</span>
 
-            <span v-if="day.items.length || day.events.length" class="dots">
-              <!-- Events: a small rounded square in their badge colour; goals: round dots. -->
-              <span
-                v-for="occ in day.events.slice(0, 2)"
-                :key="occ.key"
-                class="dot event"
-                :style="{ '--c': eventBadge(occ.event).color }"
-              />
-              <span
-                v-for="occ in day.items.slice(0, 4 - Math.min(2, day.events.length))"
-                :key="occ.key"
-                class="dot"
-                :class="{ done: occ.done }"
-                :style="{ '--c': badgeFor(occ.goal).color }"
-              />
-            </span>
+          <!-- Wide screens: lines. -->
+          <span class="lines">
+            <CalendarEntry
+              v-for="occ in day.events.slice(0, MAX_LINES)"
+              :key="occ.key"
+              event
+              :title="occ.event.title"
+              :color="eventBadge(occ.event).color"
+            />
+            <CalendarEntry
+              v-for="occ in day.items.slice(0, Math.max(0, MAX_LINES - day.events.length))"
+              :key="occ.key"
+              :title="occ.goal.title"
+              :color="badgeFor(occ.goal).color"
+              :done="occ.done"
+            />
+            <span v-if="day.items.length + day.events.length > MAX_LINES" class="more num">+{{ day.items.length + day.events.length - MAX_LINES }}</span>
+          </span>
 
-            <span v-if="day.items.length || day.events.length" class="badges">
-              <GoalBadge
-                v-for="occ in day.events.slice(0, 2)"
-                :key="occ.key"
-                compact
-                :title="occ.event.title"
-                v-bind="eventBadge(occ.event)"
-              />
-              <GoalBadge
-                v-for="occ in day.items.slice(0, 2 - Math.min(2, day.events.length))"
-                :key="occ.key"
-                compact
-                :title="occ.goal.title"
-                v-bind="badgeFor(occ.goal)"
-                :done="occ.done"
-              />
-              <span v-if="day.items.length + day.events.length > 2" class="more">+{{ day.items.length + day.events.length - 2 }}</span>
-            </span>
+          <!-- Phones: events as bars, goals as dots (hollow once done). -->
+          <span class="dots" aria-hidden="true">
+            <i v-for="occ in day.events.slice(0, 2)" :key="occ.key" class="bar" :style="{ '--c': eventBadge(occ.event).color }" />
+            <i
+              v-for="occ in day.items.slice(0, 4 - Math.min(2, day.events.length))"
+              :key="occ.key"
+              :class="{ done: occ.done }"
+              :style="{ '--c': badgeFor(occ.goal).color }"
+            />
+          </span>
 
-            <!-- Custom periods: a band through every day they cover. -->
-            <span v-if="day.spans.length" class="spans" aria-hidden="true">
-              <span
-                v-for="occ in day.spans.slice(0, 2)"
-                :key="occ.key"
-                class="span"
-                :class="{ first: occ.start === day.iso, last: occ.end === day.iso, done: occ.done }"
-                :style="{ '--c': badgeFor(occ.goal).color }"
-              />
-            </span>
-          </button>
-        </div>
+          <span v-if="day.spans.length" class="spans" aria-hidden="true">
+            <i
+              v-for="occ in day.spans.slice(0, 2)"
+              :key="occ.key"
+              :class="{ first: occ.start === day.iso, last: occ.end === day.iso }"
+              :style="{ '--c': badgeFor(occ.goal).color }"
+            />
+          </span>
+        </button>
       </div>
-    </Transition>
     </div>
   </section>
 </template>
 
 <style scoped>
-/* The month sits on one glass board. */
 .board {
-  min-width: 0;
-  padding: 12px 8px 8px;
+  padding: 10px 8px 12px 2px;
   overflow: hidden;
-  border-radius: var(--r-card);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
+  border-radius: 28px;
+  background: var(--soft);
   touch-action: pan-y;
 }
 
 .drag:not(.dragging) {
-  transition: transform 0.4s var(--ease);
-}
-
-.weeks {
-  display: grid;
-  gap: 3px;
+  transition: transform 0.35s var(--ease);
 }
 
 .row {
   display: grid;
-  grid-template-columns: 24px repeat(7, minmax(0, 1fr));
-  gap: 3px;
+  grid-template-columns: 28px repeat(7, minmax(0, 1fr));
 }
 
-.row.head {
-  margin-bottom: 4px;
-}
-
-.dow,
-.wk {
+.head {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 700;
+  line-height: 30px;
   text-align: center;
 }
 
-.dow.weekend {
-  opacity: 0.7;
-}
-
 .wk {
-  opacity: 0.7;
-}
-
-.wk-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 12px 0 0; /* lines up with the day numbers */
+  gap: 3px;
+  padding: 13px 0 0;
   border: 0;
-  border-radius: 10px;
-  background: transparent;
-  font-family: inherit;
-  cursor: pointer;
+  background: none;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 600;
 }
 
-@media (hover: hover) {
-  .wk-btn:hover,
-  .wk-btn:focus-visible {
-    color: var(--fg);
-    opacity: 1;
-  }
+.head .wk {
+  display: block;
+  padding: 0;
 }
 
-.wk-marks {
-  display: grid;
-  gap: 2px;
-}
-
-.wk-mark {
+/* Weekly goals: marks under the week number. */
+.wk i {
   width: 12px;
-  height: 4px;
-  border-radius: 2px;
+  height: 5px;
+  border-radius: 3px;
   background: var(--c);
-}
-
-.wk-mark.done {
-  opacity: 0.35;
 }
 
 .cell {
@@ -270,217 +201,168 @@ const swipe = useSwipe((n) => emit('swipe', n))
   align-items: center;
   gap: 4px;
   min-width: 0;
-  height: 58px;
-  padding: 4px 2px;
+  height: 60px;
+  padding: 3px 1px;
   border: 0;
-  border-radius: var(--r-ctl);
-  background: transparent;
-  color: var(--fg);
-  font-family: inherit;
-  cursor: pointer;
-  transition: background-color 0.25s var(--ease), box-shadow 0.25s var(--ease), transform 0.25s var(--spring);
+  border-radius: 18px;
+  background: none;
+  font: inherit;
 }
 
-.cell:active {
-  transform: scale(0.94);
-}
-
-.cell.out {
-  color: var(--muted);
-  opacity: 0.5;
-}
-
-@media (hover: hover) {
-  .cell:hover {
-    background: var(--surface-2);
-  }
-}
-
-.cell.selected {
-  background-color: color-mix(in srgb, var(--sky) var(--wash-strong), var(--surface));
-}
-
-.cell:focus-visible {
-  outline: 2px solid var(--link);
-  outline-offset: 1px;
-}
-
-.num {
+.date {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  font-size: 0.95rem;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 1rem;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  transition: background-color 0.25s, color 0.25s;
+  transition: transform 0.3s var(--spring), background-color 0.15s;
 }
 
-/* Today: sky glass. */
-.today .num {
-  background: var(--select);
-  color: var(--on-select);
-  font-weight: 800;
+.out .date {
+  color: var(--muted);
+  font-weight: 500;
+  opacity: 0.75;
 }
 
-.important {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 10px;
-  height: 10px;
-  color: var(--flag-important);
+.today .date {
+  box-shadow: inset 0 0 0 2.5px var(--accent);
+}
+
+.selected .date {
+  background: var(--accent);
+  color: var(--on-accent);
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.lines {
+  display: none;
 }
 
 .dots {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  align-items: center;
   gap: 3px;
-  max-width: 100%;
+  height: 7px;
 }
 
-.dot {
+.dots i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--c);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
 }
 
-.dot.event {
-  border-radius: 2px;
+.dots i.bar {
+  width: 13px;
+  border-radius: 3px;
 }
 
-/* Completed: hollow ring in the same colour (deepened a little so pastels still show on white). */
-.dot.done {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 75%, var(--fg));
+i.done {
+  opacity: 0.35;
 }
 
-.badges {
-  display: none;
-}
-
+/* Custom periods: a band along the bottom of every day they cover. */
 .spans {
   position: absolute;
-  right: -2px;
-  bottom: 2px;
-  left: -2px;
+  right: 0;
+  bottom: 1px;
+  left: 0;
   display: grid;
   gap: 2px;
 }
 
-.span {
-  height: 5px;
+.spans i {
+  height: 4px;
   background: var(--c);
 }
 
-.span.first {
-  margin-left: 8px;
-  border-radius: 3px 0 0 3px;
+.spans .first {
+  margin-left: 6px;
+  border-radius: 2px 0 0 2px;
 }
 
-.span.last {
-  margin-right: 8px;
-  border-radius: 0 3px 3px 0;
+.spans .last {
+  margin-right: 6px;
+  border-radius: 0 2px 2px 0;
 }
 
-.span.done {
-  opacity: 0.35;
-}
-
-.more {
-  color: var(--muted);
-  font-size: 0.68rem;
-  font-weight: 700;
+.cell:focus-visible,
+.wk:focus-visible {
+  outline-offset: -3px;
 }
 
 @media (min-width: 860px) {
   .board {
-    padding: 16px;
+    padding: 14px 14px 14px 6px;
   }
 
   .row {
-    grid-template-columns: 30px repeat(7, minmax(0, 1fr));
+    grid-template-columns: 38px repeat(7, minmax(0, 1fr));
     gap: 6px;
   }
 
-  .weeks {
-    gap: 6px;
-  }
-
-  .dow {
-    text-align: left;
-    padding-left: 10px;
+  .drag .row + .row {
+    margin-top: 6px;
   }
 
   .cell {
     align-items: stretch;
-    height: 108px;
-    padding: 7px;
-    background: var(--surface-2);
-  }
-
-  @media (hover: hover) {
-    .cell:hover {
-      background: var(--line);
-    }
+    height: auto;
+    min-height: 122px;
+    padding: 5px 5px 14px;
+    background: var(--sheet);
   }
 
   .cell.out {
-    background: transparent;
-    box-shadow: inset 0 0 0 1.5px var(--surface-2);
+    background: none;
   }
 
-  .cell.selected {
-    background-color: color-mix(in srgb, var(--sky) var(--wash-strong), var(--surface));
-    box-shadow: inset 0 0 0 2px var(--fg);
+  .date {
+    width: 32px;
+    height: 32px;
+    font-size: 0.93rem;
   }
 
-  .num {
-    align-self: flex-start;
-    width: 30px;
-    height: 30px;
-    font-size: 0.98rem;
+  .selected .date {
+    transform: none;
   }
 
-  .important {
-    top: 11px;
-    right: 11px;
+  .lines {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .more {
+    padding-left: 8px;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: left;
   }
 
   .dots {
     display: none;
   }
 
-  .badges {
-    display: grid;
-    gap: 3px;
-    min-width: 0;
+  .out .lines {
+    opacity: 0.55;
   }
-}
 
-.slide-next-enter-active,
-.slide-prev-enter-active {
-  transition: transform 0.4s var(--ease), opacity 0.3s ease;
-}
+  .cell.selected {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
 
-.slide-next-leave-active,
-.slide-prev-leave-active {
-  transition: transform 0.15s ease-in, opacity 0.15s ease-in;
-}
+  .spans {
+    bottom: 5px;
+  }
 
-.slide-next-enter-from,
-.slide-prev-leave-to {
-  transform: translateX(40px);
-  opacity: 0;
-}
-
-.slide-next-leave-to,
-.slide-prev-enter-from {
-  transform: translateX(-40px);
-  opacity: 0;
+  .cell:not(.selected):hover {
+    background: var(--soft-2);
+  }
 }
 </style>

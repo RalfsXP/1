@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/vue/24/outline'
+import DateArrows from '@/components/DateArrows.vue'
 import { t } from '@/lib/i18n'
 import { useSwipe } from '@/lib/motion'
 import { todayISO } from '@/lib/timeLeft'
@@ -134,9 +134,7 @@ function pick(iso) {
 }
 
 // Which way the page turned: the new month/year slides in from that side ('' until the first turn).
-const direction = ref('')
 function go(n) {
-  direction.value = n > 0 ? 'next' : 'prev'
   view.value = toISO(shiftPeriod(props.mode === 'year' ? 'year' : 'month', view.value, n))
 }
 
@@ -198,17 +196,12 @@ const swipe = useSwipe(go)
     @touchcancel="swipe.up"
   >
     <header class="head">
-      <button type="button" class="nav" :aria-label="$t('calendar.prev')" @click="go(-1)">
-        <ChevronLeftIcon aria-hidden="true" />
-      </button>
       <span class="title">{{ mode === 'year' ? year : monthLabel(view) }}</span>
-      <button type="button" class="nav" :aria-label="$t('calendar.next')" @click="go(1)">
-        <ChevronRightIcon aria-hidden="true" />
-      </button>
+      <DateArrows @go="go" />
     </header>
 
     <div class="drag" :class="{ dragging: swipe.dragging.value }" :style="{ transform: `translateX(${swipe.dx.value}px)` }">
-    <div v-if="mode === 'year'" :key="`y${year}`" class="months" :class="`in-${direction}`">
+    <div v-if="mode === 'year'" :key="`y${year}`" class="months">
       <button
         v-for="m in months"
         :key="m.iso"
@@ -222,7 +215,7 @@ const swipe = useSwipe(go)
       </button>
     </div>
 
-    <div v-else :key="view" class="grid" :class="`in-${direction}`" @mouseleave="hover = null">
+    <div v-else :key="view" class="grid" @mouseleave="hover = null">
       <span v-for="name in $t('common.weekdaysShort')" :key="name" class="dow" aria-hidden="true">{{ name }}</span>
       <template v-for="week in weeks" :key="week[0].iso">
         <button
@@ -253,178 +246,113 @@ const swipe = useSwipe(go)
 <style scoped>
 .picker {
   display: grid;
-  gap: 10px;
-  padding: 12px;
-  border-radius: var(--r-card);
-  background: var(--surface-2);
+  gap: 8px;
+  padding: 10px 12px 14px;
+  border-radius: 24px;
+  background: var(--soft);
   user-select: none;
-}
-
-.picker {
   touch-action: pan-y;
 }
 
 .drag:not(.dragging) {
-  transition: transform 0.4s var(--ease);
-}
-
-/* A new month/year slides in from the side it was paged towards (re-keyed, so no gap while it swaps). */
-.in-next {
-  animation: in-next 0.35s var(--ease);
-}
-
-.in-prev {
-  animation: in-prev 0.35s var(--ease);
-}
-
-@keyframes in-next {
-  from {
-    opacity: 0;
-    transform: translateX(28px);
-  }
-}
-
-@keyframes in-prev {
-  from {
-    opacity: 0;
-    transform: translateX(-28px);
-  }
+  transition: transform 0.35s var(--ease);
 }
 
 .head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding-left: 8px;
 }
 
 .title {
-  font-family: var(--font-display);
+  display: inline-block;
   font-size: 1.05rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
 }
 
 .title::first-letter {
   text-transform: uppercase;
 }
 
-.nav {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: var(--surface-2);
-  color: var(--fg);
-  cursor: pointer;
-  transition: transform 0.25s var(--spring);
-}
-
-.nav:active {
-  transform: scale(0.88);
-}
-
-.nav svg {
-  width: 18px;
-  height: 18px;
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  row-gap: 4px;
+  row-gap: 3px;
 }
 
 .dow {
   padding-bottom: 4px;
   color: var(--muted);
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-size: 0.8rem;
+  font-weight: 600;
   text-align: center;
 }
 
-/* The highlight is drawn on the cell so a range reads as one continuous band. */
+/* The band is drawn on the cell, so a range reads as one strip; the number sits in its own circle. */
 .cell {
-  position: relative;
   display: grid;
   place-items: center;
   height: 40px;
   padding: 0;
   border: 0;
-  background: transparent;
+  background: none;
   color: var(--fg);
-  font-size: 0.85rem;
+  font-size: 0.97rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  cursor: pointer;
 }
 
 .cell.out {
   color: var(--muted);
+  font-weight: 500;
 }
 
 .cell.disabled {
-  opacity: 0.3;
+  opacity: 0.35;
   cursor: default;
 }
 
 .num {
-  position: relative;
-  z-index: 1;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  transition: background-color 0.15s, color 0.15s, transform 0.25s var(--spring);
-}
-
-@media (hover: hover) {
-  .cell:not(:disabled):hover .num {
-    background: var(--surface-2);
-  }
-}
-
-.cell:not(:disabled):active .num {
-  transform: scale(0.88);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
 }
 
 .cell.today .num {
-  box-shadow: inset 0 0 0 1.5px var(--fg);
-  font-weight: 800;
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-/* Bands (sky): selection (strong), later repeats (medium), hover preview (faint). */
 .cell.sel {
-  background: var(--select);
-  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 26%, var(--soft));
+  font-weight: 700;
 }
 
-.cell.series {
-  background: color-mix(in srgb, var(--sky) var(--wash-strong), transparent);
+.cell.sel.round-l.round-r.dot {
+  background: none;
 }
 
+.cell.series,
 .cell.pre {
-  background: color-mix(in srgb, var(--sky) var(--wash), transparent);
+  background: var(--soft-2);
 }
 
 .cell.round-l {
-  border-top-left-radius: 12px;
-  border-bottom-left-radius: 12px;
+  border-top-left-radius: 20px;
+  border-bottom-left-radius: 20px;
 }
 
 .cell.round-r {
-  border-top-right-radius: 12px;
-  border-bottom-right-radius: 12px;
+  border-top-right-radius: 20px;
+  border-bottom-right-radius: 20px;
 }
 
 .cell.dot .num {
-  background: #ffffff;
-  color: var(--ink);
-  font-weight: 800;
-  animation: pop 0.35s var(--spring);
+  background: var(--accent);
+  color: var(--on-accent);
+  animation: pop 0.3s var(--spring);
 }
 
 .months {
@@ -433,51 +361,47 @@ const swipe = useSwipe(go)
   gap: 6px;
 }
 
-@media (hover: hover) {
-  .month:hover {
-    background: var(--line);
-  }
-}
-
 .month {
-  height: 44px;
+  height: 46px;
   border: 0;
-  border-radius: var(--r-ctl);
-  background: var(--surface-2);
-  color: var(--fg);
-  font-size: 0.8rem;
-  font-weight: 700;
+  border-radius: 16px;
+  background: none;
+  font-size: 0.93rem;
+  font-weight: 600;
   text-transform: capitalize;
-  cursor: pointer;
-}
-
-.month.sel {
-  background: var(--select);
-  color: var(--ink);
 }
 
 .month.series {
-  background-color: color-mix(in srgb, var(--sky) var(--wash-strong), transparent);
-}
-
-.month:focus-visible,
-.cell:focus-visible {
-  outline: 2px solid var(--link);
-  outline-offset: -2px;
-  border-radius: 12px;
+  background: var(--soft-2);
 }
 
 .month.current {
-  box-shadow: inset 0 0 0 1.5px var(--fg);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.month.sel {
+  background: color-mix(in srgb, var(--accent) 26%, var(--soft));
+  font-weight: 700;
+}
+
+.cell:focus-visible,
+.month:focus-visible {
+  outline-offset: -3px;
+  border-radius: 16px;
+}
+
+@media (hover: hover) {
+  .cell:not(:disabled, .sel, .dot):hover .num,
+  .month:not(.sel):hover {
+    background: var(--soft-2);
+  }
 }
 
 .summary {
   display: grid;
-  gap: 2px;
-  min-height: 1.2em;
-  margin: 2px 4px 0;
-  color: var(--fg);
-  font-size: 0.82rem;
+  min-height: 1.4em;
+  margin: 2px 8px 0;
+  font-size: 0.92rem;
   font-weight: 700;
 }
 

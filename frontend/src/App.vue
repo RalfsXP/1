@@ -1,40 +1,33 @@
 <script setup>
 import { Analytics } from '@vercel/analytics/vue'
-import AppVersion from '@/components/AppVersion.vue'
-import LoadingScreen from '@/components/LoadingScreen.vue'
 </script>
 
 <template>
   <Analytics />
-  <!-- The photo behind every page (main.css .scenery); pages and their glass move over it. -->
-  <div class="scenery" aria-hidden="true" />
+  <!-- Sky behind the phone's clock. Solid on purpose: iOS 26 blurs the top edge of a Home Screen app unless something opaque covers it. -->
+  <div class="status-strip" aria-hidden="true" />
   <RouterView v-slot="{ Component, route }">
-    <Transition name="page" mode="out-in">
-      <component :is="Component" :key="route.meta.viewKey ?? route.path" />
-    </Transition>
+    <!-- viewKey keeps the shell (and the login page) mounted between its routes. -->
+    <component :is="Component" v-if="Component" :key="route.meta.viewKey ?? route.path" />
+    <!-- Same as in index.html, until the first page is ready. -->
+    <div v-else class="boot"><img src="/brand/logo.webp" alt="" width="112" height="112" /></div>
   </RouterView>
-
-  <!-- The signed-in shell shows the version in its header (desktop) and menu (phones) instead. -->
-  <!-- /spotify: the selection bubble sits in that corner (the version is in the phone menu there). -->
-  <AppVersion v-if="$route.meta.viewKey !== 'app' && $route.name !== 'spotify'" />
-  <LoadingScreen />
 </template>
 
-<style>
-.page-enter-active {
-  transition: opacity 0.3s ease, transform 0.45s var(--ease);
+<style scoped>
+.status-strip {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 60;
+  height: max(4px, var(--top-inset));
+  background: var(--sky-top);
 }
 
-.page-leave-active {
-  transition: opacity 0.15s ease;
-}
-
-.page-enter-from {
-  opacity: 0;
-  transform: translateY(12px);
-}
-
-.page-leave-to {
-  opacity: 0;
+@media (hover: hover) {
+  .status-strip {
+    display: none;
+  }
 }
 </style>

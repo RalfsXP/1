@@ -30,7 +30,6 @@ class DemoSeederTest extends TestCase
         $this->assertTrue(Hash::check('demo-test-password', $demo->password));
         $this->assertEqualsCanonicalizing(['day', 'week', 'month', 'year', 'custom'], $demo->goals()->distinct()->pluck('period')->all());
         $this->assertGreaterThan(50, $demo->goals()->withCount('completions')->get()->sum('completions_count'));
-        $this->assertSame(2, $demo->whiteboards()->count());
         $this->assertSame(8, $demo->events()->count());
         $this->assertSame(3, $demo->events()->where('repeat', 'year')->count());
 

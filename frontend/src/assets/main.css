@@ -1,191 +1,135 @@
-/* Liquid glass (v2.2): the only design. One mountain photo fills the screen behind every page (App.vue .scenery;
-   dawn / day / dusk / night by the clock — lib/scene.js sets data-scene) and everything on it is glass: blurred,
-   see-through panels with a bright rim and white text. Light = the photo in full colour, dark = dimmed photo + smoky glass.
-   Components use ONLY the tokens below. A new panel = `background: var(--glass); backdrop-filter: var(--blur);
-   box-shadow: var(--card-shadow)`; things INSIDE a panel use the clear fills (--surface-2, --field, --line), no second blur.
-   Never put opacity, filter, mask or clip-path on an ANCESTOR of glass for longer than a blink: browsers then blur
-   only what is inside that ancestor and the glass turns clear. */
+/* Meadow: a sky-and-hills scene with the character on top, a white sheet over it, tasks as coloured tickets. */
 :root {
-  /* Colour-coding set (badges, icons, highlights). Same in both themes, always with ink text. */
-  --lav: #cbbcff;
-  --mint: #bdebc9;
-  --peach: #ffc9a6;
-  --butter: #ffe27a;
-  --sky: #8fd8ff;
-  --rose: #ffbfd0;
+  --font: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  --font-display: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* Only the wordmark (AppLogo). */
-  --font-logo: 'Bricolage Grotesque', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  /* Scene */
+  --sky-top: #4b7b89;
+  --sky-mid: #82aaa6;
+  --sky-low: #cbdcae;
+  --glow: rgb(255 246 200 / 0.55);
+  --hill-far: #a9c29a;
+  --hill-hi: #a9bd4c;
+  --hill: #74963f;
+  --hill-lo: #557c33;
+  --ground-hi: #7fa548;
+  --ground: #4a7030;
+  --leaf-hi: #5f9350;
+  --leaf: #2f6238;
+  --cloud: #ffffff;
+  --cloud-lo: #dbe8e6;
+  --window: #7fa5ae;
+  --night: 0; /* stars and moon */
+  --on-sky: #ffffff;
 
-  /* Corners: controls (buttons, fields, chips), cards + rows, sheets. */
-  --r-ctl: 14px;
-  --r-card: 20px;
-  --r-sheet: 30px;
+  /* Surfaces */
+  --sheet: #ffffff;
+  --soft: #f2f5ec;
+  --soft-2: #e2e9d8;
+  --line: #e3e9da;
+  --line-strong: #a9b59b;
+  --bubble: #ffffff;
+  --fg: #212a1b;
+  --muted: #5c6852;
 
-  /* Motion: one ease-out for everything that settles, one spring for things that pop. */
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --accent: #557c33;
+  --accent-deep: #43652a;
+  --on-accent: #ffffff;
+  --accent-soft: #e6f0d8;
+  --accent-text: #426227;
+
+  --danger: #b3402c;
+  --danger-soft: #fbe8e2;
+  --backdrop: rgb(25 40 34 / 0.45);
+  --shadow: 0 2px 10px rgb(48 66 34 / 0.08);
+  --shadow-float: 0 10px 34px rgb(38 54 28 / 0.22), 0 2px 8px rgb(38 54 28 / 0.1);
+
+  --flag-low: #7f8b74;
+  --flag-high: #a86b0c;
+  --flag-important: #c23f2a;
+
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
 
-  /* Space above the top bar / headers. Home Screen web app (html.standalone): iOS 26 blurs the top of the
-     page under the status bar, so content starts a little lower there. */
+  /* Above the page: the status bar in the Home Screen app, nothing in a browser tab. */
   --top-inset: env(safe-area-inset-top, 0px);
-  /* Height of the app (shell, landing, login, sheets). Browsers: the dynamic viewport. Home Screen
-     web app: see .standalone — iOS 26 there shrinks the viewport by the status bar after the keyboard. */
+  /* Height of the app; see .standalone. */
   --app-h: 100dvh;
+  /* The floating menu: its distance from the bottom edge, and the room pages leave for it. */
+  --dock-gap: max(14px, calc(env(safe-area-inset-bottom, 0px) - 8px));
+  --dock-space: calc(var(--dock-gap) + 92px);
 
-  /* --ink / --paper = darkest + lightest colour (ink = text on the colour set, --accent and --select). */
-  --ink: #0d1117;
-  --paper: #ffffff;
+  color-scheme: light;
+}
 
-  /* ---------- Text: white everywhere ---------- */
-  --fg: #ffffff;
-  --muted: rgb(255 255 255 / 0.86);
-  --link: #c4e9ff;
+:root[data-theme='dark'] {
+  --sky-top: #13242e;
+  --sky-mid: #22424a;
+  --sky-low: #4a6b58;
+  --glow: rgb(160 205 190 / 0.28);
+  --hill-far: #2f5046;
+  --hill-hi: #55702f;
+  --hill: #385628;
+  --hill-lo: #29431f;
+  --ground-hi: #3c5a28;
+  --ground: #22391a;
+  --leaf-hi: #35603a;
+  --leaf: #1b3b25;
+  --cloud: #5b7c80;
+  --cloud-lo: #3d5c62;
+  --window: #ffd772;
+  --night: 1;
 
-  /* ---------- Glass ---------- */
-  /* --glass-rgb = what the glass is tinted with (the scene's deep colour; near-black in dark mode).
-     --surface = the tint alone (for color-mix), --glass = tint + the light falling across it,
-     --glass-strong = sheets and the menu, which float over text. */
-  --glass-rgb: var(--scrim);
-  --surface: rgb(var(--glass-rgb) / 0.36);
-  --sheen: linear-gradient(150deg, rgb(255 255 255 / 0.17), rgb(255 255 255 / 0.03) 38%, rgb(255 255 255 / 0.08));
-  --glass: var(--sheen), var(--surface);
-  --glass-strong: var(--sheen), rgb(var(--glass-rgb) / 0.64);
-  --blur: blur(18px) saturate(1.4);
-  --blur-strong: blur(32px) saturate(1.4);
-  /* Clear fills inside a panel (tracks, fields, chips) and hairlines. */
-  --surface-2: rgb(255 255 255 / 0.13);
-  --field: rgb(255 255 255 / 0.13);
-  --line: rgb(255 255 255 / 0.24);
-  --backdrop: rgb(4 10 20 / 0.36);
-  /* The rim: light catches the top edge, a fainter line the bottom one. */
-  --rim: inset 0 1px 0.5px rgb(255 255 255 / 0.5), inset 0 -1px 0.5px rgb(255 255 255 / 0.18);
-  --card-shadow: var(--rim), 0 12px 28px -16px rgb(4 10 20 / 0.5);
-  --card-edge: rgb(255 255 255 / 0.16);
-  --float-shadow: var(--rim), 0 18px 40px -14px rgb(4 10 20 / 0.6);
-  /* Gloss on coloured glass (badges, tiles). */
-  --gloss: linear-gradient(160deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 55%);
-  --gloss-rim: inset 0 1px 0.5px rgb(255 255 255 / 0.75), inset 0 -1px 1px rgb(0 0 0 / 0.1);
-  /* Darker glass for drifting pastel text (Music: Load more). */
-  --dock: rgb(4 10 20 / 0.5);
-  /* Colour washes over glass (color-mix strength) and the fill for controls sitting on them. */
-  --wash: 14%;
-  --wash-strong: 18%;
-  --wash-fill: rgb(255 255 255 / 0.16);
+  --sheet: #161c14;
+  --soft: #212a1d;
+  --soft-2: #2f3a29;
+  --line: #2b3526;
+  --line-strong: #64735a;
+  --bubble: #f5f8ef;
+  --fg: #eff4e8;
+  --muted: #a9b59d;
 
-  /* Actions are bright white glass with ink text; chosen / today / progress = sky glass with ink text;
-     --tick = the deeper blue under a white check or thin line. */
-  --accent: rgb(255 255 255 / 0.86);
-  --on-accent: var(--ink);
-  --select: rgb(143 216 255 / 0.88);
-  --on-select: var(--ink);
-  --tick: #1583cf;
-  --highlight: var(--select);
-  --on-highlight: var(--ink);
-  /* Quiet data colour (chart bars, secondary marks). */
-  --soft: rgb(143 216 255 / 0.7);
+  --accent: #94c464;
+  --accent-deep: #a9d67c;
+  --on-accent: #15210b;
+  --accent-soft: #2b3c1e;
+  --accent-text: #b4dc8d;
 
-  /* Priority flags: low / high / important. */
-  --flag-low: #93ecb0;
-  --flag-high: #ffd45e;
-  --flag-important: #ff9d9d;
+  --danger: #f29a86;
+  --danger-soft: #42231c;
+  --backdrop: rgb(4 10 8 / 0.62);
+  --shadow: none;
+  --shadow-float: 0 12px 36px rgb(0 0 0 / 0.5);
 
-  /* The photo is multiplied with --scene-mul, so white text straight on it keeps ≥4.5:1 in every scene. */
-  --scene-mul: var(--scene-tint);
-
-  /* Plain colour under the photo: first paint, Safari's own bars. */
-  --bg: rgb(var(--scrim));
+  --flag-low: #95a189;
+  --flag-high: #e8b04a;
+  --flag-important: #f2806b;
 
   color-scheme: dark;
 }
 
-/* ---------- Dark: the photo dimmed, smoky glass ---------- */
-:root[data-theme='dark'] {
-  --scene-mul: color-mix(in srgb, var(--scene-tint) 48%, #05070c);
-  --glass-rgb: 9 12 19;
-  --surface: rgb(var(--glass-rgb) / 0.46);
-  --sheen: linear-gradient(150deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.02) 38%, rgb(255 255 255 / 0.05));
-  --surface-2: rgb(255 255 255 / 0.09);
-  --field: rgb(255 255 255 / 0.09);
-  --line: rgb(255 255 255 / 0.17);
-  --muted: rgb(255 255 255 / 0.72);
-  --backdrop: rgb(0 0 0 / 0.5);
-  --rim: inset 0 1px 0.5px rgb(255 255 255 / 0.28), inset 0 -1px 0.5px rgb(255 255 255 / 0.08);
-  --card-edge: rgb(255 255 255 / 0.09);
-  --wash-fill: rgb(255 255 255 / 0.1);
-}
-
-/* ---------- Scenery: one photo per part of the day (public/scenes, credits in CREDITS.md there) ----------
-   --scene-tint = multiplied over the photo; --scrim = its deep colour (glass tint, fallback while it loads). */
-:root {
-  --scene-wide: url('/scenes/day-wide.webp');
-  --scene-tall: url('/scenes/day-tall.webp');
-  --scene-tint: rgb(105 138 175);
-  --scrim: 12 42 78;
-}
-
-:root[data-scene='dawn'] {
-  --scene-wide: url('/scenes/dawn-wide.webp');
-  --scene-tall: url('/scenes/dawn-tall.webp');
-  --scene-tint: rgb(156 112 150);
-  --scrim: 74 26 88;
-}
-
-:root[data-scene='dusk'] {
-  --scene-wide: url('/scenes/dusk-wide.webp');
-  --scene-tall: url('/scenes/dusk-tall.webp');
-  --scene-tint: rgb(176 162 190);
-  --scrim: 40 22 78;
-}
-
-:root[data-scene='night'] {
-  --scene-wide: url('/scenes/night-wide.webp');
-  --scene-tall: url('/scenes/night-tall.webp');
-  --scene-tint: rgb(140 140 165);
-  --scrim: 14 22 52;
-}
-
-/* The photo: fixed behind every page (App.vue), never scrolls. The phone top bar holds a second copy of the same
-   size, so the two line up and content seems to slide under the sky. */
-.scenery {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: -1;
-  width: 100vw;
-  height: var(--app-h);
-  background: var(--scene-tall) 50% 100% / cover no-repeat;
-  background-color: var(--scene-mul);
-  background-blend-mode: multiply;
-  pointer-events: none;
-}
-
-@media (min-aspect-ratio: 4 / 5) {
-  .scenery {
-    background-image: var(--scene-wide);
-    background-position: 50% 60%;
-  }
+.standalone {
+  --top-inset: calc(env(safe-area-inset-top, 0px) + 10px);
+  /* iOS 26 Home Screen apps: after the keyboard has been open, 100dvh, fixed `inset: 0` and fixed `bottom:` stay short
+     by the status bar. 100lvh is the real screen, so everything full height is sized with it. */
+  --app-h: 100lvh;
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+  touch-action: manipulation; /* no double-tap zoom */
 }
 
 html,
 body {
   height: 100%;
-  /* No rubber-band bounce or pull-to-refresh: the app should feel fixed in place. */
+  background: var(--sheet);
   overscroll-behavior: none;
 }
 
-/* An opaque root: iOS 26 Safari falls back to the root colour for its bars (never transparent). */
 html {
-  background-color: var(--bg);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
@@ -193,26 +137,26 @@ html {
 
 body {
   margin: 0;
-  /* No background: the photo (.scenery, z-index -1) shows through. */
   color: var(--fg);
-  font-family: var(--font-body);
-  font-optical-sizing: auto;
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Theme switch: the whole page cross-fades (View Transitions; lib/theme.js). Browsers without them switch at once. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.4s;
-  animation-timing-function: ease;
+/* The theme flips in one frame (lib/theme.js). */
+html.theme-switch *,
+html.theme-switch *::before,
+html.theme-switch *::after {
+  transition: none !important;
 }
 
-svg {
+svg,
+img {
   display: block;
   max-width: 100%;
 }
 
-/* Form controls don't inherit the page font by default. */
 button,
 input,
 select,
@@ -220,16 +164,12 @@ textarea {
   font-family: inherit;
 }
 
-/* No double-tap zoom anywhere (pan + pinch-free taps); components that need
-   their own gestures (calendar swipe, sheet drag) set a stricter touch-action. */
-*,
-*::before,
-*::after {
-  touch-action: manipulation;
+button {
+  color: inherit;
+  cursor: pointer;
 }
 
-/* Touch devices: no text selection, magnifier or long-press callout anywhere (holding a goal
-   opens edit) — except where you actually type. */
+/* Phones: no text selection or long-press menu (holding a goal edits it), except where you type. */
 @media (hover: none) and (pointer: coarse) {
   html {
     -webkit-user-select: none;
@@ -238,58 +178,34 @@ textarea {
   }
 
   input,
-  textarea,
-  [contenteditable='true'] {
+  textarea {
     -webkit-user-select: text;
     user-select: text;
-    -webkit-touch-callout: default;
   }
 
   img,
   a {
     -webkit-user-drag: none;
   }
-}
 
-/* Phone browser tab, signed-in shell: Safari counts <main>'s scrolling content as page height, so a swipe
-   could scroll the whole page (collapsing Safari's toolbar, leaving an empty band). Only <main> scrolls. */
-@media (hover: none) and (pointer: coarse) {
+  /* Browser tab, signed in: only <main> scrolls, never the window. */
   :root:not(.standalone):has(.shell),
   :root:not(.standalone):has(.shell) body {
     overflow: hidden;
   }
 }
 
-/* Phone browser tab: bottom sheets can't reach the screen edge (Safari's toolbar sits there), so instead of
-   ending in a hard line on the toolbar strip they float as a rounded card just above it. */
-@media (hover: none) and (pointer: coarse) and (max-width: 639px) {
-  :root:not(.standalone) .sheet {
-    width: calc(100% - 16px);
-    margin-bottom: 8px;
-    border-radius: var(--r-sheet);
-  }
-}
-
-.standalone {
-  --top-inset: calc(env(safe-area-inset-top, 0px) + 14px);
-  /* iOS 26 Home Screen apps: once the keyboard has been open, 100% / 100dvh / fixed `inset: 0` / bottom
-     anchors all shrink by the status-bar height (852 → 793 pt on iPhone 16) and never recover, leaving a
-     bare strip at the bottom. 100lvh stays the real screen, so everything is sized and placed from the
-     top with it (no fixed `bottom:` anywhere). */
-  --app-h: 100lvh;
-}
-
-/* One focus ring for everything keyboard-focusable. */
 :focus-visible {
-  outline: 2px solid var(--link);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: var(--sky);
-  color: var(--ink);
+  background: var(--accent-soft);
+  color: var(--fg);
 }
 
+/* ---------- Small helpers ---------- */
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -299,15 +215,71 @@ textarea {
   white-space: nowrap;
 }
 
-/* ---------- Type ---------- */
-.display {
-  font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-}
-
 .num {
   font-variant-numeric: tabular-nums;
+}
+
+.clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A badge colour (--c) as a soft tile with readable text in both themes. */
+.tinted {
+  --tint-bg: color-mix(in srgb, var(--c) 17%, var(--sheet));
+  --tint-fg: color-mix(in srgb, var(--c) 60%, var(--fg));
+  background: var(--tint-bg);
+  color: var(--tint-fg);
+}
+
+/* ---------- Tickets: goals and events ---------- */
+.ticket {
+  --stub: 84px;
+  --notch: 8px;
+  --ticket: var(--c);
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 74px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--ticket);
+  color: #ffffff;
+  font: inherit;
+  text-align: left;
+  /* A bite out of the top and bottom edge, where the stub tears off. */
+  mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, transparent 96%, #000000),
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, transparent 96%, #000000);
+  mask-composite: intersect;
+}
+
+/* Any colour a user picks gets dark enough for the white text. */
+@supports (color: oklch(from red l c h)) {
+  .ticket {
+    --ticket: oklch(from var(--c) min(l, 0.57) c h);
+  }
+}
+
+.ticket-stub {
+  display: grid;
+  flex: 0 0 var(--stub);
+  place-content: center;
+  justify-items: center;
+  width: var(--stub);
+  padding: 6px 4px;
+  border-left: 2px dashed rgb(255 255 255 / 0.4);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.ticket-stub strong {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.05;
 }
 
 /* ---------- Buttons ---------- */
@@ -317,355 +289,310 @@ textarea {
   justify-content: center;
   gap: 8px;
   height: 44px;
-  padding: 0 20px;
+  padding: 0 18px;
   border: 0;
-  border-radius: var(--r-ctl);
+  border-radius: 999px;
   font: inherit;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 700;
   white-space: nowrap;
   text-decoration: none;
-  cursor: pointer;
-  transition: background-color 0.2s, color 0.2s, transform 0.25s var(--spring), opacity 0.2s, box-shadow 0.2s;
+  transition: transform 0.25s var(--spring), background-color 0.15s;
 }
 
-.btn:active:not(:disabled) {
-  transform: scale(0.95);
-}
-
-.btn:focus-visible {
-  outline-offset: 3px;
+.btn:active:not(:disabled),
+.icon-btn:active:not(:disabled) {
+  transform: scale(0.94);
 }
 
 .btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: default;
 }
 
 .btn svg {
-  width: 19px;
-  height: 19px;
-  stroke-width: 2.2;
+  width: 20px;
+  height: 20px;
 }
 
-/* Secondary: a clear glass button. */
-.btn-ghost {
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
-  color: var(--fg);
-}
-
-@media (hover: hover) {
-  .btn-ghost:hover:not(:disabled) {
-    background-color: var(--line);
-  }
-}
-
-/* Primary: bright white glass. */
 .btn-primary {
   background: var(--accent);
-  backdrop-filter: var(--blur);
-  box-shadow: var(--float-shadow);
   color: var(--on-accent);
 }
 
-@media (hover: hover) {
-  .btn-primary:hover:not(:disabled) {
-    background: #ffffff;
-  }
+.btn-ghost {
+  background: var(--soft);
+  color: var(--fg);
+}
+
+.btn-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .btn-lg {
   height: 54px;
-  padding: 0 26px;
-  font-size: 1rem;
+  padding: 0 24px;
+  font-size: 1.05rem;
 }
 
-/* Icon-only button (Heroicons inside): a round glass button. */
 .icon-btn {
   display: grid;
-  place-items: center;
   flex-shrink: 0;
+  place-items: center;
   width: 44px;
   height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
-  color: var(--fg);
-  cursor: pointer;
-  transition: background-color 0.2s, color 0.2s, transform 0.25s var(--spring);
-}
-
-@media (hover: hover) {
-  .icon-btn:hover {
-    background-color: var(--line);
-  }
-}
-
-.icon-btn:active {
-  transform: scale(0.9);
+  background: var(--soft);
+  color: var(--accent-text);
+  text-decoration: none;
+  transition: transform 0.25s var(--spring), background-color 0.15s;
 }
 
 .icon-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.9;
 }
 
-/* Inside a card or sheet: a quiet fill. */
-.icon-btn.bare {
-  background: var(--surface-2);
-  backdrop-filter: none;
-  box-shadow: none;
+/* On the scene. */
+.icon-btn.on-sky {
+  background: rgb(16 40 48 / 0.34);
+  color: var(--on-sky);
+}
+
+.link {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 @media (hover: hover) {
-  .icon-btn.bare:hover {
-    background: var(--line);
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-deep);
+  }
+
+  .btn-ghost:hover:not(:disabled),
+  .icon-btn:not(.on-sky):hover {
+    background: var(--soft-2);
+  }
+
+  .icon-btn.on-sky:hover {
+    background: rgb(16 40 48 / 0.5);
+  }
+
+  .link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
 
-/* Small pill tag ("Week 48", counts). */
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   height: 28px;
-  padding: 0 10px;
-  border-radius: 8px;
-  background: var(--highlight);
-  color: var(--on-highlight);
-  font-family: var(--font-body);
-  font-size: 0.8rem;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 0.84rem;
   font-weight: 700;
-  letter-spacing: 0;
   white-space: nowrap;
 }
 
-.chip.quiet {
-  background: var(--surface-2);
-  color: var(--fg);
-}
-
-/* ---------- App pages (shared by every signed-in view) ---------- */
+/* ---------- Inside the sheet ---------- */
 .page {
-  position: relative;
   display: grid;
-  gap: 16px;
+  gap: 22px;
   align-content: start;
+  width: 100%;
   min-width: 0;
-  min-height: 100%;
-  padding: 4px 16px 32px;
-}
-
-.page.narrow {
-  max-width: 760px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 8px 16px var(--dock-space);
 }
 
 .page.wide {
-  max-width: 1180px;
+  max-width: 1120px;
 }
 
-/* Big display title with an optional muted line (.page-sub) and actions on the right. */
-.page-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 0 10px;
+@media (min-width: 860px) {
+  .page {
+    gap: 28px;
+    padding: 32px 32px var(--dock-space);
+  }
 }
 
-.page-head > div:first-child {
+.section {
   display: grid;
-  gap: 6px;
+  gap: 12px;
   min-width: 0;
 }
 
-.page-title {
+.section-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 14px;
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.95rem, 8.6vw, 2.6rem);
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.035em;
-  overflow-wrap: anywhere;
-}
-
-.page-title::first-letter,
-.page-sub::first-letter {
-  text-transform: uppercase;
-}
-
-.page-sub {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.98rem;
-  font-weight: 500;
-}
-
-.page-actions {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .section-title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  color: var(--fg);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-.section-label {
-  color: var(--fg);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  text-decoration: none;
+.section-title .count {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 
 .card {
   padding: 18px;
-  border-radius: var(--r-card);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
-  color: var(--fg);
-}
-
-.card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.card-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  border-radius: 26px;
+  background: var(--soft);
 }
 
 .list {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* Nothing to show: one muted line in a dashed box (optionally with an action). */
-.empty-state {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.list > * {
+  min-width: 0;
+}
+
+/* First show (AnimatedList): the rows rise in one after another. */
+.list.intro > * {
+  animation: rise 0.45s var(--ease) backwards;
+}
+
+.list.intro > :nth-child(2) { animation-delay: 0.05s; }
+.list.intro > :nth-child(3) { animation-delay: 0.1s; }
+.list.intro > :nth-child(4) { animation-delay: 0.15s; }
+.list.intro > :nth-child(5) { animation-delay: 0.2s; }
+.list.intro > :nth-child(n + 6) { animation-delay: 0.25s; }
+
+/* Rows of settings on one soft card. */
+.rows {
   margin: 0;
-  padding: 18px 20px;
-  border: 1.5px dashed var(--line);
-  border-radius: var(--r-card);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  color: var(--muted);
-  font-size: 0.92rem;
-  font-weight: 500;
+  padding: 4px 0;
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--soft);
+  list-style: none;
 }
 
-/* Collapsible group ("Completed (3)", "Past (2)") — components/Fold.vue: the header toggles, the body opens smoothly. */
-.fold {
-  display: grid;
-}
-
-.fold-head {
+.menu-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  justify-self: start;
-  min-height: 36px;
-  padding: 0 4px;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 16px;
   border: 0;
   background: none;
-  font-family: inherit;
-  cursor: pointer;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
 }
 
-.fold-head::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(-45deg);
-  transition: transform 0.3s var(--spring);
+.menu-row > .end {
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  color: var(--muted);
 }
 
-.fold.open .fold-head::before {
-  transform: rotate(45deg) translate(-2px, -1px);
+.menu-row:active {
+  background: var(--soft-2);
 }
 
-.fold-body {
-  padding-top: 6px;
+/* An empty list: the outline of a ticket still to be filled in. */
+.empty-state {
+  margin: 0;
+  padding: 24px 18px;
+  border: 2px dashed var(--line-strong);
+  border-radius: 22px;
+  color: var(--muted);
+  font-weight: 600;
+  text-align: center;
 }
 
-@media (hover: hover) {
-  .fold-head:hover {
-    color: var(--fg);
-  }
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
-@media (min-width: 860px) {
-  .page {
-    padding: 10px 32px 40px;
-  }
-
-  .page-head {
-    padding-bottom: 18px;
-  }
+.note {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--accent-soft);
+  color: var(--fg);
+  font-size: 0.93rem;
+  font-weight: 600;
 }
 
-/* ---------- App forms ---------- */
+.note.bad {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* ---------- Forms ---------- */
+.form {
+  display: grid;
+  gap: 20px;
+}
+
 .form-field {
   display: grid;
   gap: 8px;
+  min-width: 0;
 }
 
 .form-label {
-  color: var(--muted);
-  font-size: 0.82rem;
+  padding-left: 4px;
+  font-size: 0.92rem;
   font-weight: 700;
 }
 
 .input {
   width: 100%;
-  min-height: 50px;
-  padding: 12px 14px;
-  border: 1.5px solid var(--card-edge);
-  border-radius: var(--r-ctl);
-  background: var(--field);
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: var(--soft);
   color: var(--fg);
-  font-size: 16px; /* ≥16px stops iOS zooming in on focus */
+  font-size: 1.02rem; /* 16px or more: iOS doesn't zoom in on focus */
   font-weight: 500;
-  transition: border-color 0.2s, background-color 0.2s;
+  transition: border-color 0.15s, background-color 0.15s;
 }
 
 .input:focus {
-  border-color: rgb(255 255 255 / 0.7);
-  background: rgb(255 255 255 / 0.2);
+  border-color: var(--accent);
+  background: var(--sheet);
   outline: none;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--danger);
 }
 
 ::placeholder {
@@ -673,12 +600,11 @@ textarea {
   opacity: 1;
 }
 
-/* Saved logins: browsers paint autofilled fields a solid colour — keep the glass (the colour "arrives" in a day). */
 input:-webkit-autofill,
 input:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--fg);
+  box-shadow: inset 0 0 0 60px var(--soft);
   caret-color: var(--fg);
-  transition: background-color 99999s ease-out 99999s;
 }
 
 textarea.input {
@@ -686,229 +612,85 @@ textarea.input {
   resize: vertical;
 }
 
-/* Group of mutually exclusive options: the chosen one is sky-blue glass. */
-.segmented {
+.toggle {
   display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--r-ctl);
-  background: var(--surface-2);
-}
-
-.segmented button {
-  display: inline-flex;
-  flex: 1;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
-  min-height: 38px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.86rem;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding-left: 4px;
   font-weight: 700;
-  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.25s var(--ease), color 0.25s var(--ease), transform 0.25s var(--spring);
 }
 
-@media (hover: hover) {
-  .segmented button:hover {
-    color: var(--fg);
-  }
-}
-
-.segmented button:active {
-  transform: scale(0.95);
-}
-
-.segmented button[aria-pressed='true'] {
-  background: var(--select);
-  color: var(--on-select);
-}
-
-/* Outline variant: keeps coloured content (priority flags) readable — a clear pill with a white rim. */
-.segmented.outline button[aria-pressed='true'] {
-  background: var(--line);
-  box-shadow: inset 0 0 0 2px var(--fg);
-  color: var(--fg);
-}
-
-/* With v-slide-pill the chosen option's fill is one pill that slides between options (spring), instead of
-   each option lighting up on its own. */
-.segmented:has(> .seg-pill) {
-  position: relative;
-  isolation: isolate;
-}
-
-.seg-pill {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: -1;
-  border-radius: 9px;
-  background: var(--gloss), var(--select);
-  box-shadow: var(--gloss-rim);
-  pointer-events: none;
-  transition: transform 0.45s var(--spring), width 0.45s var(--spring), opacity 0.2s ease;
-}
-
-.segmented:has(> .seg-pill) button[aria-pressed='true'] {
-  background: transparent;
-}
-
-.segmented.outline > .seg-pill {
-  background: var(--line);
-  box-shadow: inset 0 0 0 2px var(--fg);
-}
-
-.segmented.outline:has(> .seg-pill) button[aria-pressed='true'] {
-  box-shadow: none;
-}
-
-/* Straight on the photo: the track is glass itself. */
-.segmented.raised {
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
-}
-
-/* Toggle switch (checkbox styled as a pill). */
 .switch-input {
   position: relative;
   flex-shrink: 0;
-  width: 46px;
-  height: 28px;
+  width: 54px;
+  height: 32px;
   margin: 0;
-  border-radius: 14px;
-  background: var(--line);
+  border-radius: 16px;
+  background: var(--line-strong);
   appearance: none;
   cursor: pointer;
-  transition: background-color 0.25s var(--ease);
+  transition: background-color 0.2s;
 }
 
 .switch-input::after {
   content: '';
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 22px;
-  height: 22px;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-  transition: transform 0.3s var(--spring);
+  transition: transform 0.35s var(--spring);
 }
 
 .switch-input:checked {
-  background: var(--tick);
+  background: var(--accent);
 }
 
 .switch-input:checked::after {
-  background: #ffffff;
-  transform: translateX(18px);
+  transform: translateX(22px);
+}
+
+.switch-input:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* ---------- Motion ---------- */
-/* Page content rises in on mount: `.stagger` children one after another, `.rise` on its own. */
-/* Fades in fast, settles slowly: while an ancestor is see-through, glass inside it can't blur (see top). */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
-  }
-  30% {
-    opacity: 1;
+    transform: translateY(18px);
   }
 }
 
 @keyframes pop {
-  0% {
-    transform: scale(0.5);
-    opacity: 0;
-  }
-  60% {
-    transform: scale(1.12);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes draw {
   from {
-    stroke-dashoffset: var(--len, 24);
+    opacity: 0;
+    transform: scale(0.6);
   }
 }
 
-.rise {
-  animation: rise 0.5s var(--ease) backwards;
+@keyframes tick {
+  40% {
+    transform: scale(1.35) rotate(-8deg);
+  }
 }
 
-.stagger > * {
-  animation: rise 0.5s var(--ease) backwards;
-}
-
-.stagger > :nth-child(2) { animation-delay: 0.04s; }
-.stagger > :nth-child(3) { animation-delay: 0.08s; }
-.stagger > :nth-child(4) { animation-delay: 0.12s; }
-.stagger > :nth-child(5) { animation-delay: 0.16s; }
-.stagger > :nth-child(6) { animation-delay: 0.2s; }
-.stagger > :nth-child(7) { animation-delay: 0.24s; }
-.stagger > :nth-child(8) { animation-delay: 0.28s; }
-.stagger > :nth-child(9) { animation-delay: 0.32s; }
-.stagger > :nth-child(n + 10) { animation-delay: 0.36s; }
-
-/* Rows of an AnimatedList that change place glide there (adding/removing is animated in lib/motion.js). */
 .list-move {
-  transition: transform 0.4s var(--ease);
-}
-
-/* Chips entering/leaving (TransitionGroup name="row", e.g. the calendar strip). */
-.row-enter-active {
-  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
-}
-
-.row-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.row-enter-from {
-  opacity: 0;
-  transform: translateY(10px) scale(0.98);
-}
-
-.row-leave-to {
-  opacity: 0;
-  transform: scale(0.96);
-}
-
-.row-move {
-  transition: transform 0.4s var(--ease);
-}
-
-/* v-reveal: rises in the first time it scrolls into view. */
-.reveal {
-  opacity: 0;
-  transform: translateY(26px) scale(0.98);
-  transition: opacity 0.18s ease, transform 0.7s var(--sheet-ease);
-}
-
-.reveal.revealed {
-  opacity: 1;
-  transform: none;
+  transition: transform 0.35s var(--ease);
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0s !important;
+    animation: none !important;
     transition: none !important;
   }
 }

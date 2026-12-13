@@ -1,36 +1,43 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
-import { InformationCircleIcon } from '@heroicons/vue/24/outline'
-import BadgePicker from '@/components/BadgePicker.vue'
+import { computed, reactive, watch } from 'vue'
+import BadgeField from '@/components/BadgeField.vue'
 import BottomSheet from '@/components/BottomSheet.vue'
 import DateField from '@/components/DateField.vue'
 import DatePicker from '@/components/DatePicker.vue'
 import Expand from '@/components/Expand.vue'
-import GoalBadge from '@/components/GoalBadge.vue'
+import FormActions from '@/components/FormActions.vue'
 import PriorityFlag from '@/components/PriorityFlag.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
+import { editor } from '@/lib/editor'
+import { useSaveForm } from '@/lib/form'
 import { PRIORITIES, categoryStyle, createGoal, deleteGoal, paletteColor, updateGoal } from '@/lib/goals'
 import { t } from '@/lib/i18n'
 import { PERIODS, periodEnd, periodStart, toISO } from '@/lib/periods'
+import { todayISO } from '@/lib/timeLeft'
 
-// Create or edit a goal. `defaults` pre-fills period/date for a new one.
-const props = defineProps({
-  open: { type: Boolean, default: false },
-  goal: { type: Object, default: null },
-  defaults: { type: Object, default: () => ({ period: 'day', date: toISO(new Date()) }) },
-})
+// Create or edit a goal (lib/editor.js: editor.item, or a new one with editor.defaults { period, date }).
+const props = defineProps({ open: { type: Boolean, default: false } })
 const emit = defineEmits(['close'])
 
 const form = reactive({})
-const saving = ref(false)
-const confirmingDelete = ref(false)
-const errors = ref([])
+const state = useSaveForm(() => emit('close'))
+// Kept while the sheet slides away, even if the other form opens next.
+const item = computed((old) => (props.open ? editor.item : old))
+
+const periodOptions = computed(() => PERIODS.map((p) => ({ value: p, label: t(`periods.short.${p}`) })))
+const repeatOptions = computed(() => [
+  { value: false, label: t('goal.once') },
+  { value: true, label: t(`periods.every.${form.period ?? 'day'}`) },
+])
+const priorityOptions = computed(() => PRIORITIES.map((p) => ({ value: p, label: t(`priority.${p}`) })))
 
 const pad = (n) => String(n).padStart(2, '0')
 const timeOf = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
 
 function reset() {
-  const g = props.goal
-  const period = g?.period ?? props.defaults.period
+  const g = item.value
+  const defaults = { period: 'day', date: todayISO.value, ...editor.defaults }
+  const period = g?.period ?? defaults.period
   const style = categoryStyle(period)
   Object.assign(form, {
     title: g?.title ?? '',
@@ -39,9 +46,9 @@ function reset() {
     period,
     // The day the user actually means; `date` is that day snapped to the period, so switching
     // Day → Year → Day comes back to the same day instead of 1 January.
-    anchor: g?.period_start ?? props.defaults.date,
-    date: toISO(periodStart(period, g?.period_start ?? props.defaults.date)),
-    endDate: g?.period_end ?? g?.period_start ?? props.defaults.date,
+    anchor: g?.period_start ?? defaults.date,
+    date: toISO(periodStart(period, g?.period_start ?? defaults.date)),
+    endDate: g?.period_end ?? g?.period_start ?? defaults.date,
     repeats: g?.repeats ?? false,
     repeatDays: g?.repeat_days ?? [],
     repeatUntil: g?.repeat_until ?? '',
@@ -52,8 +59,7 @@ function reset() {
     color: paletteColor(g?.badge_color) ?? style.color,
     icon: g?.badge_icon ?? style.icon,
   })
-  errors.value = []
-  confirmingDelete.value = false
+  state.reset()
 }
 
 watch(() => props.open, (open) => open && reset(), { immediate: true })
@@ -150,42 +156,15 @@ function payload() {
   }
 }
 
-async function save() {
+function save() {
   if (!form.title.trim() || !start.value) return
-  saving.value = true
-  errors.value = []
-  try {
-    if (props.goal) await updateGoal(props.goal.id, payload())
-    else await createGoal(payload())
-    emit('close')
-  } catch (e) {
-    errors.value = e.response?.status === 422
-      ? Object.values(e.response.data.errors ?? {}).map((list) => list[0])
-      : [t('auth.errorGeneric')]
-  } finally {
-    saving.value = false
-  }
+  state.submit(() => (item.value ? updateGoal(item.value.id, payload()) : createGoal(payload())))
 }
-
-async function remove() {
-  if (!confirmingDelete.value) {
-    confirmingDelete.value = true
-    return
-  }
-  saving.value = true
-  try {
-    await deleteGoal(props.goal.id)
-    emit('close')
-  } catch {
-    errors.value = [t('auth.errorGeneric')]
-  } finally {
-    saving.value = false
-  }
-}
+const remove = () => state.remove(() => deleteGoal(item.value.id))
 </script>
 
 <template>
-  <BottomSheet :open="open" :title="goal ? $t('goal.edit') : $t('goal.new')" @close="emit('close')">
+  <BottomSheet :open="open" :title="item ? $t('goal.edit') : $t('goal.new')" @close="emit('close')">
     <form class="form" novalidate @submit.prevent="save">
       <label class="form-field">
         <span class="form-label">{{ $t('goal.title') }}</span>
@@ -194,11 +173,7 @@ async function remove() {
 
       <div class="form-field">
         <span class="form-label">{{ $t('goal.period') }}</span>
-        <div v-slide-pill class="segmented tight" role="group" :aria-label="$t('goal.period')">
-          <button v-for="p in PERIODS" :key="p" type="button" :aria-pressed="form.period === p" @click="choosePeriod(p)">
-            {{ $t(`periods.short.${p}`) }}
-          </button>
-        </div>
+        <SegmentedControl :model-value="form.period" :options="periodOptions" :label="$t('goal.period')" @update:model-value="choosePeriod" />
       </div>
 
       <div class="form-field">
@@ -210,10 +185,7 @@ async function remove() {
       <div v-if="!isCustom" class="sub">
         <div class="form-field">
           <span class="form-label">{{ $t('goal.repeat') }}</span>
-          <div v-slide-pill class="segmented" role="group" :aria-label="$t('goal.repeat')">
-            <button type="button" :aria-pressed="!form.repeats" @click="form.repeats = false">{{ $t('goal.once') }}</button>
-            <button type="button" :aria-pressed="form.repeats" @click="form.repeats = true">{{ $t(`periods.every.${form.period}`) }}</button>
-          </div>
+          <SegmentedControl v-model="form.repeats" :options="repeatOptions" :label="$t('goal.repeat')" />
         </div>
 
         <Expand>
@@ -247,8 +219,8 @@ async function remove() {
         <Expand>
         <div v-if="!form.repeats" class="sub">
           <label class="toggle">
-            <input v-model="form.hasDeadline" type="checkbox" class="switch-input" />
             <span>{{ $t('goal.deadline') }}</span>
+            <input v-model="form.hasDeadline" type="checkbox" class="switch-input" />
           </label>
           <Expand>
           <div v-if="form.hasDeadline" class="deadline">
@@ -263,11 +235,9 @@ async function remove() {
 
       <div class="form-field">
         <span class="form-label">{{ $t('priority.label') }}</span>
-        <div v-slide-pill class="segmented outline" role="group" :aria-label="$t('priority.label')">
-          <button v-for="p in PRIORITIES" :key="p" type="button" :aria-pressed="form.priority === p" @click="form.priority = p">
-            <PriorityFlag :priority="p" decorative />{{ $t(`priority.${p}`) }}
-          </button>
-        </div>
+        <SegmentedControl v-model="form.priority" :options="priorityOptions" :label="$t('priority.label')">
+          <template #icon="{ option }"><PriorityFlag :priority="option.value" decorative /></template>
+        </SegmentedControl>
       </div>
 
       <label class="form-field">
@@ -275,72 +245,34 @@ async function remove() {
         <textarea v-model="form.notes" class="input" maxlength="2000" rows="2" />
       </label>
 
-      <div class="form-field">
-        <span class="form-label">{{ $t('goal.badge') }}</span>
-        <div class="badge-row">
-          <GoalBadge :title="form.title || $t('goal.title')" :color="form.color" :icon="form.icon" />
-          <label class="toggle">
-            <input v-model="form.customBadge" type="checkbox" class="switch-input" @change="useCategoryBadge" />
-            <span>{{ $t('goal.customBadge') }}</span>
-          </label>
-        </div>
-      </div>
-      <Expand><BadgePicker v-if="form.customBadge" v-model:color="form.color" v-model:icon="form.icon" /></Expand>
-
-      <Expand>
-      <ul v-if="errors.length" class="errors" role="alert">
-        <li v-for="msg in errors" :key="msg"><InformationCircleIcon aria-hidden="true" />{{ msg }}</li>
-      </ul>
-      </Expand>
-
-      <div class="actions">
-        <button v-if="goal" type="button" class="btn btn-ghost btn-lg" :disabled="saving" @click="remove">
-          {{ confirmingDelete ? $t('goal.confirmDelete') : $t('goal.delete') }}
-        </button>
-        <button type="submit" class="btn btn-primary btn-lg" :disabled="saving || !form.title.trim()">
-          {{ saving ? $t('goal.saving') : $t('goal.save') }}
-        </button>
-      </div>
+      <BadgeField :form="form" :category="form.period" :title="form.title || $t('goal.title')" />
+      <FormActions :state="state" :disabled="!form.title.trim()" :can-delete="!!item" @remove="remove" />
     </form>
   </BottomSheet>
 </template>
 
 <style scoped>
-.form,
 .sub {
   display: grid;
-  gap: 18px;
-}
-
-.hint {
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 600;
+  gap: 20px;
 }
 
 .days {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
+  gap: 5px;
 }
 
 .day-chip {
-  height: 44px;
+  height: 46px;
   padding: 0;
   border: 0;
-  border-radius: var(--r-ctl);
-  background: var(--surface-2);
-  color: var(--fg);
-  font-size: 0.8rem;
+  border-radius: 16px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 0.86rem;
   font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.2s, color 0.2s, transform 0.25s var(--spring);
-}
-
-@media (hover: hover) {
-  .day-chip:hover {
-    background: var(--line);
-  }
+  transition: transform 0.3s var(--spring), background-color 0.15s;
 }
 
 .day-chip:active {
@@ -348,73 +280,16 @@ async function remove() {
 }
 
 .day-chip[aria-pressed='true'] {
-  background: var(--sky);
-  color: var(--ink);
-}
-
-.toggle {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 36px;
-  font-size: 0.92rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-
-
-.badge-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .deadline {
   display: grid;
-  gap: 8px;
-}
-
-.deadline .time {
-  width: 140px;
-}
-
-/* Five period options on a phone: tighter pills. */
-.segmented.tight button {
-  padding: 0 4px;
-  font-size: 0.78rem;
-}
-
-.errors {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.85rem;
-}
-
-.errors li {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.errors svg {
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  color: var(--flag-important);
-}
-
-.actions {
-  display: flex;
   gap: 10px;
 }
 
-.actions .btn {
-  flex: 1;
+.deadline .time {
+  width: 150px;
 }
 </style>

@@ -1,17 +1,18 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '@heroicons/vue/24/outline'
 import AnimatedList from '@/components/AnimatedList.vue'
+import DateArrows from '@/components/DateArrows.vue'
 import Fold from '@/components/Fold.vue'
-import GoalForm from '@/components/GoalForm.vue'
 import GoalItem from '@/components/GoalItem.vue'
 import HoldHint from '@/components/HoldHint.vue'
 import ProgressMeter from '@/components/ProgressMeter.vue'
-import { useAddAction } from '@/lib/addAction'
-import { loadRange, occurrencesBetween, refreshTick, setDone } from '@/lib/goals'
-import { GOAL_TABS } from '@/lib/nav'
-import { ROUTE_TO_PERIOD, addDays, parseISO, periodEnd, periodLabel, periodStart, shiftPeriod, toISO } from '@/lib/periods'
+import ScenePage from '@/components/ScenePage.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
+import { newGoal, useAdd } from '@/lib/editor'
+import { loadRange, occurrencesBetween, refreshTick } from '@/lib/goals'
+import { t } from '@/lib/i18n'
+import { PERIODS, PERIOD_TO_ROUTE, ROUTE_TO_PERIOD, addDays, parseISO, periodEnd, periodLabel, periodStart, shiftPeriod, toISO } from '@/lib/periods'
 import { todayISO } from '@/lib/timeLeft'
 
 // Goals: category tabs on top, then one category (daily/weekly/monthly/yearly/custom) for one period at a time.
@@ -20,23 +21,15 @@ const router = useRouter()
 
 // Every category shares this page (AppShell keys it 'goals'), so the tabs stay while the list swaps.
 // Follow the route only while it's a goals route: when leaving, the route already points at the next
-// page during the fade-out — reading it blindly would flash "periods.undefined".
+// page for a moment — reading it blindly would flash "periods.undefined".
 const period = ref(ROUTE_TO_PERIOD[route.params.period])
-const direction = ref('next')
-const tabsEl = ref(null)
-const tabIndex = (key) => GOAL_TABS.findIndex((tab) => tab.key === key)
 watch(
   () => route.params.period,
-  (p) => {
-    if (route.name !== 'goals' || !ROUTE_TO_PERIOD[p]) return
-    direction.value = tabIndex(ROUTE_TO_PERIOD[p]) > tabIndex(period.value) ? 'next' : 'prev'
-    period.value = ROUTE_TO_PERIOD[p]
-    // Phones: bring the chosen tab into view in the sideways-scrolling row.
-    nextTick(() => tabsEl.value?.querySelector('.tab.active')?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }))
-  },
+  (p) => route.name === 'goals' && ROUTE_TO_PERIOD[p] && (period.value = ROUTE_TO_PERIOD[p]),
 )
+const tabs = PERIODS.map((p) => ({ value: p, label: t(`periods.short.${p}`) }))
+const choose = (p) => router.replace({ name: 'goals', params: { period: PERIOD_TO_ROUTE[p] } })
 const isCustom = computed(() => period.value === 'custom')
-const tint = computed(() => GOAL_TABS[tabIndex(period.value)].tint)
 const dateParam = ref(route.query.date)
 watch(
   () => route.query.date,
@@ -62,301 +55,79 @@ function go(n) {
 
 const goCurrent = () => router.replace({ query: {} })
 
-const formOpen = ref(false)
-const editing = ref(null)
-const formDefaults = computed(() => ({ period: period.value, date: isCustom.value ? todayISO.value : toISO(start.value) }))
+useAdd({
+  goal: () => newGoal({ period: period.value, date: isCustom.value || isCurrent.value ? todayISO.value : toISO(start.value) }),
+})
 
-function add() {
-  editing.value = null
-  formOpen.value = true
-}
-useAddAction(add, 'goal.new')
-
-function edit(occurrence) {
-  editing.value = occurrence.goal
-  formOpen.value = true
-}
-
-const toggle = (occurrence) => setDone(occurrence, !occurrence.done).catch(() => {})
+const say = computed(() => {
+  if (!occurrences.value.length) return t('buddy.goalsEmpty')
+  return open.value.length ? t(`buddy.goals.${period.value}`) : t('buddy.goalsDone')
+})
 </script>
 
 <template>
-  <div class="page narrow">
-    <header class="page-head">
-      <div>
-        <h1 class="page-title">{{ $t('nav.goals') }}</h1>
+  <ScenePage :title="$t('nav.goals')" :say="say">
+    <SegmentedControl :model-value="period" :options="tabs" :label="$t('nav.goals')" @update:model-value="choose" />
+
+    <!-- Which day / week / month / year, and how much of it is done. -->
+    <header v-if="!isCustom || occurrences.length" class="period">
+      <div v-if="!isCustom" class="nav">
+        <h2>{{ isCurrent ? $t(`periods.this.${period}`) : periodLabel(period, start) }}</h2>
+        <button v-if="!isCurrent" type="button" class="btn btn-ghost now" @click="goCurrent">{{ $t(`periods.this.${period}`) }}</button>
+        <DateArrows @go="go" />
       </div>
-      <button type="button" class="btn btn-primary add-wide" @click="add">
-        <PlusIcon aria-hidden="true" />{{ $t('goal.new') }}
-      </button>
+      <p v-if="!isCustom && isCurrent" class="hint date">{{ periodLabel(period, start) }}</p>
+      <ProgressMeter v-if="occurrences.length" :done="done.length" :total="occurrences.length" />
     </header>
-
-    <!-- Categories: a row of blocks on the photo, the current one is white. -->
-    <nav ref="tabsEl" v-slide-pill="'.tab.active'" class="tabs" :aria-label="$t('nav.goals')">
-      <RouterLink
-        v-for="tab in GOAL_TABS"
-        :key="tab.period"
-        :to="{ name: 'goals', params: { period: tab.period } }"
-        class="tab"
-        :class="{ active: tab.key === period }"
-        :aria-current="tab.key === period ? 'page' : undefined"
-        :style="{ '--tint': `var(--${tab.tint})` }"
-        replace
-      >
-        <span class="tab-icon"><component :is="tab.icon" aria-hidden="true" /></span>
-        {{ $t(`periods.short.${tab.key}`) }}
-      </RouterLink>
-    </nav>
-
-    <!-- The chosen category slides in from the side of its tab. -->
-    <Transition :name="`swap-${direction}`" mode="out-in">
-    <div :key="period" class="goal-body">
-    <!-- Period navigator + progress on one card ("Today / Tuesday, 13 October"). -->
-    <section v-if="!isCustom || occurrences.length" class="card period-card" :style="{ '--tint': `var(--${tint})` }">
-      <div v-if="!isCustom" class="period-nav">
-        <button type="button" class="icon-btn bare" :aria-label="$t('calendar.prev')" @click="go(-1)">
-          <ChevronLeftIcon aria-hidden="true" />
-        </button>
-        <Transition name="period" mode="out-in">
-          <div :key="toISO(start)" class="period-label">
-            <span class="period-main">{{ isCurrent ? $t(`periods.this.${period}`) : periodLabel(period, start) }}</span>
-            <span v-if="isCurrent" class="period-sub">{{ periodLabel(period, start) }}</span>
-            <button v-else type="button" class="current" @click="goCurrent">{{ $t(`periods.this.${period}`) }}</button>
-          </div>
-        </Transition>
-        <button type="button" class="icon-btn bare" :aria-label="$t('calendar.next')" @click="go(1)">
-          <ChevronRightIcon aria-hidden="true" />
-        </button>
-      </div>
-      <ProgressMeter class="period-meter" :done="done.length" :total="occurrences.length" />
-    </section>
     <HoldHint v-if="occurrences.length" />
 
     <p v-if="!occurrences.length" class="empty-state">{{ $t('goal.empty') }}</p>
 
-    <AnimatedList>
-      <GoalItem v-for="occ in open" :key="occ.key" :occurrence="occ" @toggle="toggle" @edit="edit" />
+    <AnimatedList v-if="open.length" :key="`${period}${toISO(start)}`">
+      <GoalItem v-for="occ in open" :key="occ.key" :occurrence="occ" />
     </AnimatedList>
 
-    <Fold v-if="done.length" open>
-      <template #summary>{{ $t('goal.completed') }} ({{ done.length }})</template>
-      <AnimatedList>
-        <GoalItem v-for="occ in done" :key="occ.key" :occurrence="occ" @toggle="toggle" @edit="edit" />
+    <Fold v-if="done.length" open :title="$t('goal.completed')" :count="done.length">
+      <AnimatedList :key="`${period}${toISO(start)}`">
+        <GoalItem v-for="occ in done" :key="occ.key" :occurrence="occ" />
       </AnimatedList>
     </Fold>
-    </div>
-    </Transition>
-
-    <GoalForm :open="formOpen" :goal="editing" :defaults="formDefaults" @close="formOpen = false" />
-  </div>
+  </ScenePage>
 </template>
 
 <style scoped>
-.add-wide {
-  display: none;
-  flex-shrink: 0;
-}
-
-.goal-body {
+.period {
   display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-
-/* An empty open list keeps no gap. */
-.goal-body > .list:not(:has(> *)) {
-  display: none;
-}
-
-.swap-next-enter-active,
-.swap-prev-enter-active {
-  transition: transform 0.4s var(--ease), opacity 0.3s ease;
-}
-
-.swap-next-leave-active,
-.swap-prev-leave-active {
-  transition: transform 0.14s ease-in, opacity 0.14s ease-in;
-}
-
-.swap-next-enter-from,
-.swap-prev-leave-to {
-  transform: translateX(32px);
-  opacity: 0;
-}
-
-.swap-next-leave-to,
-.swap-prev-enter-from {
-  transform: translateX(-32px);
-  opacity: 0;
-}
-
-/* Glass blocks on the photo (a swipeable row on phones); the white one slides to the chosen tab (v-slide-pill). */
-.tabs {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  gap: 6px;
-  margin: 0 -16px;
-  padding: 0 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.tabs > :deep(.seg-pill) {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: -1;
-  border-radius: var(--r-ctl);
-  background: var(--accent);
-  box-shadow: var(--gloss-rim);
-  transition: transform 0.5s var(--spring), width 0.5s var(--spring);
-}
-
-.tab {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 8px;
-  height: 46px;
-  padding: 0 14px 0 7px;
-  border-radius: var(--r-ctl);
-  background: var(--glass);
-  backdrop-filter: var(--blur);
-  box-shadow: var(--card-shadow), inset 0 0 0 1px var(--card-edge);
-  color: #ffffff;
-  font-size: 0.92rem;
-  font-weight: 700;
-  text-decoration: none;
-  transition: color 0.3s var(--ease), transform 0.25s var(--spring);
-}
-
-.tab:active {
-  transform: scale(0.94);
-}
-
-.tab-icon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--gloss), var(--tint);
-  color: var(--ink);
-}
-
-.tab-icon svg {
-  width: 18px;
-  height: 18px;
-}
-
-.tab.active {
-  background: transparent;
-  backdrop-filter: none;
-  box-shadow: none;
-  color: var(--ink);
-}
-
-/* The period card: white, its category's colour in the progress bar. */
-.period-card {
-  display: grid;
-  gap: 16px;
-  padding: 10px 10px 18px;
-}
-
-.period-card:not(:has(.period-nav)) {
-  padding: 18px;
-}
-
-.period-nav {
-  display: flex;
-  align-items: center;
   gap: 8px;
 }
 
-.period-label {
-  display: grid;
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+h2 {
   flex: 1;
-  justify-items: center;
-  gap: 2px;
-  min-width: 0;
-  text-align: center;
-}
-
-.period-main {
-  font-family: var(--font-display);
-  font-size: 1.3rem;
+  margin: 0;
+  font-size: 1.5rem;
   font-weight: 800;
-  letter-spacing: -0.03em;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
 }
 
-.period-sub {
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.period-main::first-letter,
-.period-sub::first-letter {
+h2::first-letter,
+.date::first-letter {
   text-transform: uppercase;
 }
 
-.period-meter {
-  padding: 0 10px;
+.date {
+  margin: -10px 0 4px;
+  font-weight: 600;
 }
 
-.period-meter :deep(.fill) {
-  background: var(--gloss), var(--tint);
-}
-
-.current {
-  padding: 2px 8px;
-  border: 0;
-  border-radius: var(--r-ctl);
-  background: none;
-  color: var(--link);
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .current:hover {
-    text-decoration: underline;
-  }
-}
-
-.period-enter-active {
-  transition: opacity 0.25s ease, transform 0.35s var(--ease);
-}
-
-.period-leave-active {
-  transition: opacity 0.1s ease;
-}
-
-.period-enter-from {
-  opacity: 0;
-  transform: translateY(8px);
-}
-
-.period-leave-to {
-  opacity: 0;
-}
-
-@media (min-width: 860px) {
-  .add-wide {
-    display: inline-flex;
-  }
-
-  .tabs {
-    align-self: start;
-    justify-self: start;
-    margin: 0;
-    padding: 0;
-  }
+.now {
+  padding: 0 14px;
 }
 </style>

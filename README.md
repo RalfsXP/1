@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://merkis.app">
-    <img src="frontend/public/brand/mark.svg" alt="mērķis" width="112">
+    <img src="frontend/public/brand/logo.png" alt="Merkis" width="112">
   </a>
 </p>
 
@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://merkis.app"><img src="https://img.shields.io/badge/live-merkis.app-4c956c?style=flat-square" alt="Live at merkis.app"></a>
-  <img src="https://img.shields.io/badge/version-v2.2-7a63f2?style=flat-square" alt="Version v2.2">
+  <img src="https://img.shields.io/badge/version-v3.0-557c33?style=flat-square" alt="Version v3.0">
   <img src="https://img.shields.io/badge/Vue_3-42b883?style=flat-square&logo=vuedotjs&logoColor=white" alt="Vue 3">
   <img src="https://img.shields.io/badge/Laravel_13-FF2D20?style=flat-square&logo=laravel&logoColor=white" alt="Laravel 13">
   <img src="https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase">
@@ -21,22 +21,15 @@ Merkis (from the Latvian *mērķis*, "goal") is a full-stack web application wit
 
 ## Features
 
-- Overview dashboard: today's and yesterday's progress rings, a streak of fully done days, the next events and 7-day activity
-- Calendar: month view with week numbers, goal badges (dots on phones), custom periods as bands, and a week view with every day's events and goals; swipe between months and weeks
-- Events: birthdays, appointments and other dates (once, weekly, monthly or yearly) with countdowns, also shown in the calendar
-- Daily, weekly, monthly, yearly and custom-period goals with Low / High / Important priority flags
-- Brand date picker that selects whole weeks, months or a custom start–end range
-- Recurring goals: every day, chosen weekdays, or every week / month / year — each occurrence is completed separately
-- Live "time left" countdown for every goal, plus an optional earlier deadline
-- Whiteboards: freeform boards to draw, write, add sticky notes, shapes and arrows (Fabric.js), synced to your account
-- "Paper & Pills" design: warm paper ground, white cards, ink pills and pastel colour-coding, with light and dark mode and gentle animations
+- A friendly animated character who greets you, tells you how the day is going and cheers when you finish something
+- Home: today's habits and longer goals, what was left behind, the next events, a streak and the last 7 days
+- Calendar: month and week views with every goal and event; swipe between them
+- Daily, weekly, monthly, yearly and custom-period goals with priorities, repeats and the time left on every ticket
+- Events: birthdays, appointments and other dates (once, weekly, monthly or yearly) with countdowns
 - On phones: tap a goal to complete it, hold it to edit
-- Settings: default badge colour and icon per category (overridable per goal) and theme
-- English interface (Latvian translations kept in the code, switched off)
-- Built-in Guide: step-by-step instructions with screenshots for everything in the app
-- Sign up (with a welcome email), login and logout with session-based authentication (Laravel Sanctum)
-- Light and dark themes that follow the system preference and persist per user
-- Responsive layout for mobile, tablet and desktop, with home-screen icons for iOS and Android
+- Notifications in the morning and evening (Web Push)
+- Light and dark theme: the meadow by day and by night
+- Works as a Home Screen app on iPhone and Android
 
 ## Architecture
 

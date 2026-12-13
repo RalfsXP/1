@@ -1,27 +1,20 @@
 <script setup>
-import { computed } from 'vue'
 import { CheckIcon } from '@heroicons/vue/20/solid'
-import { readableOn } from '@/lib/goals'
 import { GOAL_ICONS } from '@/lib/icons'
 
-// A goal as it appears in the calendar: a pill in its badge colour.
-const props = defineProps({
+// A goal or event as a label: icon + title in its colour (calendar, forms, settings).
+defineProps({
   title: { type: String, required: true },
   color: { type: String, required: true },
   icon: { type: String, required: true },
   done: { type: Boolean, default: false },
-  compact: { type: Boolean, default: false },
 })
-
-const style = computed(() => ({ '--badge': props.color, color: readableOn(props.color) }))
 </script>
 
 <template>
-  <span class="badge" :class="{ done, compact }" :style="style" :title="compact ? title : undefined">
-    <CheckIcon v-if="done" class="badge-icon" aria-hidden="true" />
-    <!-- Compact (calendar cell) chips are colour-only to leave room for the title. -->
-    <component :is="GOAL_ICONS[icon] ?? GOAL_ICONS.flag" v-else-if="!compact" class="badge-icon" aria-hidden="true" />
-    <span class="badge-title">{{ title }}</span>
+  <span class="badge tinted" :class="{ done }" :style="{ '--c': color }">
+    <component :is="done ? CheckIcon : (GOAL_ICONS[icon] ?? GOAL_ICONS.flag)" aria-hidden="true" />
+    <span class="clip">{{ title }}</span>
   </span>
 </template>
 
@@ -29,54 +22,22 @@ const style = computed(() => ({ '--badge': props.color, color: readableOn(props.
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   max-width: 100%;
-  min-width: 0;
-  height: 32px;
-  padding: 0 13px 0 10px;
-  border-radius: var(--r-ctl);
-  background: var(--gloss), var(--badge);
-  box-shadow: var(--gloss-rim);
-  font-size: 0.82rem;
+  height: 36px;
+  padding: 0 15px 0 11px;
+  border-radius: 18px;
+  font-size: 0.9rem;
   font-weight: 700;
-  white-space: nowrap;
 }
 
-.badge.compact {
-  display: flex;
-  gap: 3px;
-  width: 100%;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: 8px;
-  font-size: 0.7rem;
-}
-
-.badge.compact.done {
-  padding-left: 4px;
-}
-
-.badge.done {
-  opacity: 0.55;
-}
-
-.badge.done .badge-title {
-  text-decoration: line-through;
-}
-
-.badge-icon {
+svg {
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
 }
 
-.compact .badge-icon {
-  width: 12px;
-  height: 12px;
-}
-
-.badge-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.done .clip {
+  text-decoration: line-through;
 }
 </style>
