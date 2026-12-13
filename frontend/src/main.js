@@ -36,7 +36,7 @@ const app = createApp(App)
 app.config.globalProperties.$t = t
 app.use(router).mount('#app')
 
-// The opening animation (index.html) makes way once the first page has its code and data.
+// The loading screen (index.html) makes way once the first page has its code and data.
 endBoot(router.isReady())
 
 // Mobile browser chrome takes the colour of the sky.

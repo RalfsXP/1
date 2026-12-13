@@ -19,10 +19,10 @@ import { syncPush } from '@/lib/push'
 const route = useRoute()
 const router = useRouter()
 
-// Session expired underneath us (lib/api.js): back to login. A normal Log out goes to the landing page by itself.
-const toLogin = () => router.replace({ name: 'login' })
-addEventListener('merkis:signed-out', toLogin)
-onBeforeUnmount(() => removeEventListener('merkis:signed-out', toLogin))
+// Session expired underneath us (lib/api.js): back to the welcome page, like a normal Log out.
+const toWelcome = () => router.replace({ name: 'landing' })
+addEventListener('merkis:signed-out', toWelcome)
+onBeforeUnmount(() => removeEventListener('merkis:signed-out', toWelcome))
 
 // One key for every goal category: switching tabs keeps the Goals page (it swaps its list itself).
 const viewKey = computed(() => (route.name === 'goals' ? 'goals' : route.path))

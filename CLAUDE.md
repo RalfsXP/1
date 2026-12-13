@@ -21,7 +21,7 @@ Request flow: browser → merkis.app → `frontend/vercel.json` rewrites `/api/*
 References: Nixtio's "Kids Task Planner" shots on Dribbble (25290173, 25038903) + the owner's own character art. Every older design and its rules are gone — don't bring them back from git history.
 - **The character** (`BuddyFigure.vue`): poses `smile` / `wave` (arm = separate layer, rotates at the elbow), blinks (SVG lids over the eyes), breathes, pops up from behind the hill, waves + hops when a goal is ticked (`cheer` in lib/buddy.js, driven by `tickCount` in lib/goals.js). She talks in a `SpeechBubble` — all lines in lang `buddy.*`. She is on landing, login/sign up (text follows the form: hello / one moment / try again), at the top of every page, peeking over every BottomSheet, and above the menu for a cheer when the page is scrolled. She is also the logo (`LogoMark.vue` = round portrait) and every icon.
 - Art source: `frontend/scripts/character.webp` → `scripts/build-character.mjs` cuts the layers (one 800 × 780 canvas, neck in the same spot) and draws favicon, Home Screen icons, brand/logo, email/logo. Regenerate, never hand-edit; bump `?v=` (index.html, manifest, sw.js — now 9) when icons change.
-- **Opening**: `#boot` in index.html, at least 1.8 s (a tap skips it), stays until the first page has its data; the page mounts as it leaves so its own entrance is seen. Launch images (`public/splash`, one per iPhone size × light/dark, following the phone's theme) are its first frame: after changing the scene run `scripts/build-splash.mjs` and bump their `?v=`. iOS reads them only when the app is added to the Home Screen.
+- **Loading screen**: `#boot` in index.html = blurred meadow + green spinner; when the first page has its data it mounts underneath and the blur clears (lib/boot.js). The owner rejected a bouncing logo and a character animation here — keep it plain. Picture + iPhone launch images (`public/splash`, read by iOS only when the app is added to the Home Screen): `scripts/build-splash.mjs`, then bump their `?v=`.
 - **Scene** (`MeadowScene.vue`): inline SVG sky, clouds, hills, trees, house; colours are tokens, dark theme = night with stars, moon and lit windows. Default slot stands behind the front hill, `over` is in front.
 - **Page** = `ScenePage.vue`: sticky scene with title, character and what she says; the white sheet scrolls over it. Props title, sub, say, tall (Home), greet, wide; slots corner, title, hero.
 - **Tickets** (`.ticket` in main.css): goals are solid in their badge colour with the time left on the stub, done = pale; events are light with the date on a solid stub. Notches = CSS mask. `oklch(from …)` darkens any picked colour enough for white text.
@@ -31,7 +31,7 @@ References: Nixtio's "Kids Task Planner" shots on Dribbble (25290173, 25038903) 
 ## Map
 ```
 frontend/
-  index.html          theme before first paint; .standalone + viewport-fit=cover when opened from the Home Screen; #boot = the opening animation, all inline (meadow → she pops up and waves → name), ended by lib/boot.js
+  index.html          theme before first paint; .standalone + viewport-fit=cover when opened from the Home Screen; #boot = the loading screen, all inline, ended by lib/boot.js
   vercel.json         /api + /sanctum proxy to the backend, SPA fallback
   public/             character/*.webp (layers), splash/ (iPhone launch images), brand/, email/logo.png, icons, site.webmanifest, sw.js (push + notificationclick only, no caching on purpose)
   src/App.vue         status strip (opaque sky behind the clock), RouterView (waits for `started` from lib/boot.js)
@@ -89,6 +89,7 @@ APP_KEY, APP_ENV=production, APP_DEBUG=false, APP_NAME, APP_URL, FRONTEND_URL=ht
 - Login "works" with wrong passwords even if session auth is broken. Real check: `POST https://merkis.app/api/login` **without** X-XSRF-TOKEN must return **419**; 422 means SANCTUM_STATEFUL_DOMAINS is wrong/missing → successful logins 500.
 - vercel-php: `/api/*` 404s unless `api/index.php` fakes SCRIPT_NAME; FS is read-only except `/tmp`; `framework: null` required. Slow prod = check `x-vercel-id`: the middle region must be dub1.
 - **Home Screen web app (iOS 26):** after the keyboard has been open, 100% / 100dvh / fixed `inset: 0` / fixed `bottom:` stay short by the status bar. Only `100lvh` is the real screen → size full-height things with `--app-h`; the menu is absolute inside the shell, never `position: fixed; bottom`.
+- `position: fixed` layers can be cut short at the bottom of a Home Screen app while it starts → `#boot` is absolute, taller than the screen, and `html.booting` has the picture's lower colour.
 - iOS 26 blurs the top edge of a Home Screen app unless something opaque and fixed covers it → `.status-strip` in App.vue (`--sky-top`; the scene's gradient starts flat with the same colour). Use `--top-inset`, not env(safe-area-inset-top) directly.
 - Safari tab: `viewport-fit=cover` lets the toolbar cover sheets → only added when standalone. In the shell only `<main>` scrolls; the window is locked and snapped back (main.js) because the login keyboard leaves it shifted.
 - iOS shows `:active` only with a touchstart listener (main.js); hover styles go inside `@media (hover: hover)`; inputs ≥ 16px or iOS zooms.
@@ -106,6 +107,6 @@ APP_KEY, APP_ENV=production, APP_DEBUG=false, APP_NAME, APP_URL, FRONTEND_URL=ht
 Learning hosting — give click-by-click steps for dashboards. Commits and pushes himself. After backend changes: `php artisan test`; after frontend changes: a build — unless he says he'll test himself.
 
 ## Changelog
-- **v3.0** — everything visual rebuilt from zero: meadow scene, the animated character with speech bubbles, ticket-style goals and events, floating menu with a + button, new logo + icons from the character. /music and /spotify removed (frontend only; the music API is still there), design-options/ deleted. Opening animation + iPhone launch images. Not built or tested by Claude at the owner's request.
+- **v3.0** — everything visual rebuilt from zero: meadow scene, the animated character with speech bubbles, ticket-style goals and events, floating menu with a + button, new logo + icons from the character. /music and /spotify removed (frontend only; the music API is still there), design-options/ deleted. Blurred loading screen + iPhone launch images; signed out → welcome page instead of /login. Not built or tested by Claude at the owner's request.
 - **v2.3** — (never committed on its own) Site health, Whiteboards and Guide removed, forms moved into AppShell (lib/editor.js), data loaded before the first page (lib/prime.js).
 - **v0–v2.2** — see git history.
