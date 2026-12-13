@@ -1,5 +1,6 @@
 <script setup>
 import { Analytics } from '@vercel/analytics/vue'
+import { started } from '@/lib/boot'
 </script>
 
 <template>
@@ -8,9 +9,7 @@ import { Analytics } from '@vercel/analytics/vue'
   <div class="status-strip" aria-hidden="true" />
   <RouterView v-slot="{ Component, route }">
     <!-- viewKey keeps the shell (and the login page) mounted between its routes. -->
-    <component :is="Component" v-if="Component" :key="route.meta.viewKey ?? route.path" />
-    <!-- Same as in index.html, until the first page is ready. -->
-    <div v-else class="boot"><img src="/brand/logo.webp" alt="" width="112" height="112" /></div>
+    <component :is="Component" v-if="Component && started" :key="route.meta.viewKey ?? route.path" />
   </RouterView>
 </template>
 
